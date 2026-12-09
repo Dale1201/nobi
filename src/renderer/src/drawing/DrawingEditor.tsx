@@ -41,7 +41,6 @@ const FLOATING_SIDEBAR = '.excalidraw .sidebar:not(.sidebar--docked)'
 const TYPING =
   'textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"])'
 
-/** True when Escape has nothing in Excalidraw to cancel, so it can close the drawing. */
 function idle(state: AppState, target: EventTarget | null): boolean {
   if (target instanceof HTMLElement && target.closest(TYPING)) return false
   // Excalidraw keeps some confirmations out of appState; their dialog handles its own Escape.
@@ -90,9 +89,7 @@ export default function DrawingEditor({
     }
   }, [session.url])
 
-  /** Writes the drawing until what is saved matches the canvas; false if a write failed. */
   const write = useCallback(async (): Promise<boolean> => {
-    // The canvas stays live during an export, so strokes drawn meanwhile get another pass.
     for (;;) {
       const draw = excalidraw.current
       if (!draw) return true
@@ -130,7 +127,6 @@ export default function DrawingEditor({
     }
   }, [session])
 
-  // Done and the quit flush share one save, so racing them never writes the drawing twice.
   const inFlight = useRef<Promise<boolean> | null>(null)
   const save = useCallback((): Promise<boolean> => {
     inFlight.current ??= write().finally(() => {

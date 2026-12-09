@@ -38,7 +38,6 @@ const link = (id: string): Block => ({
 })
 
 const locked: string[] = []
-/** Makes the history folder (and a page's history folder) unwritable, like a full or read-only disk. */
 async function lockHistory(id?: string): Promise<void> {
   const dirs = [join(root, '.nobi', 'history'), ...(id ? [historyDir(id)] : [])]
   for (const dir of dirs) await mkdir(dir, { recursive: true })
@@ -50,7 +49,6 @@ async function unlock(): Promise<void> {
 }
 const historyDir = (id: string): string => join(root, '.nobi', 'history', id)
 
-/** Snapshot files of a page, newest first, as stored. */
 async function snapshots(id: string): Promise<string[]> {
   const dir = historyDir(id)
   const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.md'))

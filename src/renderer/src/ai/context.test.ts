@@ -39,7 +39,6 @@ it('marks the selected text inside the page', () => {
   expect(pageMarkdown(editor, { selection: true })).toBe(
     '## Plan\n\nLaunch ⟦selection⟧in Novem⟦/selection⟧ber.\n\n[image]\n\n- QA\n\n  [file]\n'
   )
-  // Reading the page changes nothing in the editor.
   expect(editor.document[1].content).toEqual([
     { type: 'text', text: 'Launch in November.', styles: {} }
   ])

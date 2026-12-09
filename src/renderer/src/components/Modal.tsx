@@ -4,7 +4,6 @@ import { useApp } from '../store'
 
 const FOCUSABLE = 'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])'
 
-/** A dimmed backdrop with a panel; closes on backdrop click and Escape, traps Tab, restores focus. */
 export function Modal({
   onClose,
   className,
@@ -94,7 +93,6 @@ export function Modal({
   )
 }
 
-/** A small "are you sure" dialog; a destructive one starts on Cancel, as on macOS. */
 export function ConfirmDialog({
   title,
   message,
@@ -108,7 +106,6 @@ export function ConfirmDialog({
   message?: string
   confirmLabel: string
   danger?: boolean
-  /** A second way to go ahead, shown between the main button and Cancel. */
   extra?: { label: string; onSelect: () => void }
   onConfirm: () => void
   onClose: () => void

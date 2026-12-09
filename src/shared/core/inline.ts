@@ -2,8 +2,6 @@ import type { PhrasingContent } from 'mdast'
 import type { BlockColors, Inline, LinkInline, StyledText, Styles } from './blocks'
 import { isColor, parseAttrs, parseBlockColorComment, renderBlockColorComment } from './html'
 
-// ---------- Markdown -> inline content ----------
-
 interface HtmlMark {
   tag: 'u' | 'span'
   styles: Styles
@@ -100,7 +98,6 @@ export function phrasingToInline(nodes: PhrasingContent[]): ParsedInline {
           break
         }
         default:
-          // footnoteReference, linkReference, imageReference: keep their source-ish text
           if ('value' in node && typeof node.value === 'string')
             pushText(target, node.value, styles)
           else if ('children' in node) walk(node.children as PhrasingContent[], styles, target)
@@ -152,8 +149,6 @@ export function sameStyles(a: Styles, b: Styles): boolean {
   for (const k of keys) if (ca[k] !== cb[k]) return false
   return true
 }
-
-// ---------- inline content -> Markdown ----------
 
 type Mark =
   | { kind: 'bold' }
@@ -245,7 +240,6 @@ function segmentsToPhrasing(
       i++
       continue
     }
-    // Open the mark that stays active the longest so the tree nests cleanly.
     let best = pending[0]
     let bestEnd = i + 1
     for (const mark of pending) {

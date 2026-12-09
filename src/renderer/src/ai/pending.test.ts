@@ -19,12 +19,10 @@ type Editor = BlockNoteEditor
 
 function editorWith(blocks: PartialBlock[]): Editor {
   const editor = BlockNoteEditor.create({ initialContent: blocks, extensions: [aiPending] })
-  // Extensions' plugins only exist once the editor is mounted.
   editor.mount(document.createElement('div'))
   return editor
 }
 
-/** Selects `text` inside the document, by its first occurrence. */
 function select(editor: Editor, text: string, end?: string): void {
   let from = -1
   let to = -1
@@ -54,7 +52,6 @@ const textOf = (block: Block): string =>
 const tree = (blocks: Block[]): Tree =>
   blocks.map((b) => (b.children.length ? [textOf(b), tree(b.children)] : textOf(b)))
 
-/** Where `text` starts in the document. */
 function posOf(editor: Editor, text: string): number {
   let at = -1
   editor.prosemirrorState.doc.descendants((node, pos) => {
@@ -329,6 +326,20 @@ describe('edits made by others while pending', () => {
 })
 
 describe('undo', () => {
+  it('changes the page only while the change is still pending, so nothing autosaves', () => {
+    const editor = editorWith(page())
+    select(editor, 'Outro')
+    beginPending(editor, 'edit')
+    renderPending(editor, 'Bye')
+    const saved: string[][] = []
+    editor.onChange((ed) => {
+      if (!hasPending(ed)) saved.push(texts(ed))
+    })
+    undoPending(editor)
+    expect(hasPending(editor)).toBe(false)
+    expect(saved).toEqual([])
+  })
+
   it('puts the page back with nothing left in history', () => {
     const editor = editorWith(page())
     editor.updateBlock('a', { content: 'Intro.!' })
@@ -531,7 +542,6 @@ describe('blocks in columns', () => {
         beginPending(editor, 'edit')
         for (let n = 1; n <= answer.length; n++) {
           const frame = JSON.stringify(answer.slice(0, n))
-          // This schema has no raw block, so a raw one would throw here.
           expect(() => renderPending(editor, answer.slice(0, n), true), frame).not.toThrow()
           const types: string[] = []
           editor.prosemirrorState.doc.descendants((node) => void types.push(node.type.name))

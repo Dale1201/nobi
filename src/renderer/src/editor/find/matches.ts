@@ -19,7 +19,6 @@ export function fold(text: string): string {
   return out
 }
 
-/** Every case-insensitive occurrence of `query` within one text block, in document order. */
 export function findMatches(doc: Node, query: string): Match[] {
   if (query === '') return []
   const needle = fold(query)
@@ -35,7 +34,6 @@ export function findMatches(doc: Node, query: string): Match[] {
   return out
 }
 
-/** Text selected within one block to search for; none when it holds a chip no query can match. */
 export function selectionQuery({ selection, doc }: EditorState): string {
   if (selection.empty || selection.$from.parent !== selection.$to.parent) return ''
   const text = doc.textBetween(selection.from, selection.to, undefined, OBJECT)

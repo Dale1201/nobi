@@ -38,7 +38,6 @@ const text = (t: string): Block => ({
 })
 const change = (path: string): FileChange => ({ kind: 'change', path })
 
-/** Snapshot bodies of a page, newest first. */
 async function bodies(id: string): Promise<string[]> {
   const dir = join(root, '.nobi', 'history', id)
   const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.md'))
@@ -74,7 +73,6 @@ describe('Edits made outside the app', () => {
       { kind: 'add', path: 'Mine.md' },
       { kind: 'addDir', path: '.nobi' },
       { kind: 'addDir', path: 'attachments' },
-      // Reported late, after the rename already moved the page away from here.
       { kind: 'add', path: 'Untitled.md' },
       change('Untitled.md'),
       { kind: 'unlink', path: 'Untitled.md' }
@@ -126,7 +124,6 @@ describe('Edits made outside the app', () => {
     const id = await namedPage(ws, 'Note')
     await ws.writePage(id, [text('v1')], { revision: 0 })
     await write('Note.md', `---\nid: ${id}\n---\n\nTheirs\n`)
-    // No watcher event yet: the save itself must notice the file changed.
     expect(await ws.writePage(id, [text('stale')], { revision: 0 })).toEqual({
       ok: false,
       reason: 'conflict'
@@ -190,7 +187,6 @@ describe('Edits made outside the app', () => {
     await ws.reconcile([change('Note.md'), { kind: 'add', path: 'Other.md' }])
     expect(ws.tree()[0].id).toBe(id)
     expect(ws.favorites()).toEqual([id])
-    // The unsettled file is rescanned later; the revision moves once the restored text is taken in.
     await vi.waitFor(
       async () => {
         expect(await read('Note.md')).toBe(`---\nid: ${id}\n---\n\nRewritten without frontmatter\n`)

@@ -1,7 +1,6 @@
 import type { Block, Inline } from './blocks'
 
 export const PAGE_LINK_PREFIX = 'nobi://page/'
-// The app was called Nobsidian; its page links may still be in notes and in old MCP clients.
 const LEGACY_PAGE_LINK_PREFIX = 'nobsidian://page/'
 
 export function pageLinkHref(id: string): string {
@@ -14,7 +13,6 @@ export function pageIdFromHref(href: string): string | null {
   return null
 }
 
-/** Returns copies of `blocks` with every link target passed through `map`. */
 export function mapBlockLinks(blocks: Block[], map: (href: string) => string): Block[] {
   return blocks.map((block) => mapBlock(block, map))
 }
@@ -71,7 +69,6 @@ function mapInline(content: Inline[], map: (href: string) => string): Inline[] {
   })
 }
 
-/** Returns copies of `blocks` with every inline item, table cells included, passed through `map`. */
 export function mapBlockInline(blocks: Block[], map: (item: Inline) => Inline): Block[] {
   return blocks.map((block) => {
     const children = mapBlockInline(block.children, map)

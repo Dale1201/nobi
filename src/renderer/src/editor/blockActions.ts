@@ -6,7 +6,6 @@ export function blocksOf(editor: AppEditor, ids: string[]): AppBlock[] {
   return ids.map((id) => editor.getBlock(id)).filter((b): b is AppBlock => b !== undefined)
 }
 
-/** The selected blocks to act on as wholes: a selected parent already carries its children. */
 function rootsOf(editor: AppEditor, ids: string[]): AppBlock[] {
   return blocksOf(editor, topLevelIds(editor.document, ids))
 }
@@ -45,7 +44,6 @@ function copyOf(block: AppBlock): AppPartialBlock {
   } as unknown as AppPartialBlock
 }
 
-/** Inserts copies after the last block and returns their ids. */
 export function duplicateBlocks(editor: AppEditor, ids: string[]): string[] {
   const blocks = rootsOf(editor, ids)
   if (blocks.length === 0) return []
@@ -58,7 +56,6 @@ export function deleteBlocks(editor: AppEditor, ids: string[]): void {
   if (blocks.length) editor.removeBlocks(blocks)
 }
 
-/** Moves contiguous sibling blocks past their neighbour, or out of their parent at an edge. */
 export function moveBlocks(editor: AppEditor, ids: string[], direction: 'up' | 'down'): void {
   const blocks = rootsOf(editor, ids)
   if (blocks.length === 0) return
@@ -69,7 +66,6 @@ export function moveBlocks(editor: AppEditor, ids: string[], direction: 'up' | '
   if (!target) return
   editor.transact(() => {
     editor.removeBlocks(blocks)
-    // Same ids, so a block selection still points at the moved blocks.
     editor.insertBlocks(
       blocks as unknown as AppPartialBlock[],
       target,

@@ -34,7 +34,6 @@ const open = (
   pageId: string,
   target: 'background' | 'foreground' | 'next'
 ): TabsState => openInTab(state, [pageEntry(pageId)], 0, target)
-/** Tabs a, b, c with a active. */
 const three = (): TabsState => {
   let s = initialTabs('a')
   s = open(s, 'c', 'next')

@@ -1,11 +1,9 @@
-import { nodeToBlock, type BlockNoteEditor } from '@blocknote/core'
+import { nodeToBlock } from '@blocknote/core'
+import type { AppEditor } from '../editor/schema'
 import { NodeSelection, type EditorState } from 'prosemirror-state'
 import { CURSOR, SELECTION_END, SELECTION_START } from '@shared/ai'
 import type { Block } from '@shared/core/blocks'
 import { blocksToMarkdown, type SerializeOptions } from '@shared/core/serialize'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyEditor = BlockNoteEditor<any, any, any>
 
 const PLACEHOLDERS: Record<string, string> = {
   image: '[image]',
@@ -15,10 +13,8 @@ const PLACEHOLDERS: Record<string, string> = {
   drawing: '[drawing]'
 }
 
-// Raw blocks are written out as they are, so the brackets are not escaped.
 const marker = (markdown: string): Block => ({ type: 'raw', props: { markdown }, children: [] })
 
-/** Media is named, never sent: its files stay on this Mac. */
 function withoutMedia(blocks: Block[]): Block[] {
   return blocks.map((block) => {
     const name = PLACEHOLDERS[block.type]
@@ -42,7 +38,6 @@ function wrapBlocks(blocks: Block[], ids: Set<string>): Block[] {
   ]
 }
 
-/** The block whose content is node-selected, as when an image is clicked. */
 export function nodeSelectedBlock(state: EditorState): string | null {
   const { selection } = state
   if (!(selection instanceof NodeSelection)) return null
@@ -56,18 +51,13 @@ function insertAfter(blocks: Block[], id: string, block: Block): Block[] {
   return blocks.map((b) => ({ ...b, children: insertAfter(b.children, id, block) }) as Block)
 }
 
-/**
- * The page as Markdown, with the text selection, the selected blocks or the cursor marked,
- * for Claude to read.
- */
 export function pageMarkdown(
-  editor: AnyEditor,
+  editor: AppEditor,
   mark: { selectedBlocks: string[] } | { cursor: true } | { selection: true },
   pageTitle?: SerializeOptions['pageTitle']
 ): string {
   const state = editor.prosemirrorState
   const tr = state.tr
-  // A selected node such as an image takes no text, so the cursor goes after its block.
   const after = 'cursor' in mark ? nodeSelectedBlock(state) : null
   if ('selection' in mark) {
     tr.insertText(SELECTION_END, state.selection.to)

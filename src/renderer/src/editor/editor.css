@@ -68,7 +68,6 @@
   background-color: transparent;
 }
 
-/* Children sit inside the box, aligned with the text after the icon. */
 .bn-block:has(> .react-renderer > .bn-block-content[data-content-type='callout'])
   > .bn-block-group {
   margin-left: 30px;
@@ -209,7 +208,6 @@
   white-space: pre-wrap;
 }
 
-/* ---------- Notion look for built-in blocks ---------- */
 .bn-root[data-color-scheme='light'] {
   --nb-code-bg: #f7f6f3;
   --nb-table-border: #e9e9e7;
@@ -357,8 +355,6 @@
   background-color: transparent;
 }
 
-/* ---------- Lists like Notion ---------- */
-/* Children start where the parent's marker column ends (2px + 24px), as in Notion. */
 .bn-root
   .bn-block:has(
     > .bn-block-content:is(
@@ -406,8 +402,7 @@
   font-size: 1.5em;
   line-height: 1;
 }
-/* With a full-height marker, Chrome puts a click right of the text at its start (BlockNote #1588).
-   An empty item keeps its width so the placeholder after it stays beside the marker. */
+/* With a full-height marker, Chrome puts a click right of the text at its start (BlockNote #1588). */
 .bn-root
   .bn-block-content:is([data-content-type='bulletListItem'], [data-content-type='numberedListItem'])
   > .bn-inline-content:not(:has(> .ProseMirror-trailingBreak:only-child)) {
@@ -477,7 +472,6 @@
   text-align: left;
 }
 
-/* ---------- Slash menu ---------- */
 .menu.slash-menu {
   position: static;
   display: flex;
@@ -505,7 +499,6 @@
   color: var(--text-tertiary);
 }
 
-/* ---------- Side buttons and block selection ---------- */
 .nb-side-button {
   display: inline-flex;
   align-items: center;
@@ -600,7 +593,6 @@
   background: var(--bg-red);
 }
 
-/* ---------- Selection toolbar ---------- */
 .bn-root .bn-formatting-toolbar {
   gap: 1px;
   padding: 3px;
@@ -626,7 +618,6 @@
   font-size: 14px;
 }
 
-/* ---------- Page mentions ---------- */
 .nb-mention {
   display: inline-flex;
   align-items: baseline;
@@ -671,7 +662,6 @@
   margin: 4px 0;
 }
 
-/* The picture is opaque, so the selection tint goes over it to match the rest of the block. */
 .bn-block-outer.nb-block-selected .nb-drawing::after {
   content: '';
   position: absolute;
@@ -698,8 +688,6 @@
   color: var(--bn-colors-highlights-gray-text);
 }
 
-/* ---------- AI Writer ---------- */
-/* The Writer is placed inside the editor's container, so it scrolls with the page. */
 .bn-container.nb-writer-host {
   position: relative;
 }

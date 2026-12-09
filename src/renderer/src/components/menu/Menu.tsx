@@ -9,17 +9,13 @@ export interface MenuProps {
   side?: 'below' | 'right'
   entries: MenuEntry[]
   onClose: () => void
-  /** Placeholder of a search box that filters the entries. */
   search?: string
   header?: string
   className?: string
-  /** Set on submenus, which render inside their parent. */
   nested?: boolean
-  /** False for menus opened from the editor, which must keep its focus. */
   takeFocus?: boolean
 }
 
-// Choosing an item in a submenu closes the whole menu, not just the submenu.
 function closeAfter(entries: MenuEntry[], close: () => void): MenuEntry[] {
   return entries.map((e) => {
     if (e.kind !== 'item') return e
@@ -38,7 +34,6 @@ export function Menu(props: MenuProps): React.JSX.Element {
   const { entries, onClose, nested } = props
   const [query, setQuery] = useState('')
   const shown = useMemo(() => filterEntries(entries, query), [entries, query])
-  // Kept by id, not index: callers rebuild entries on every render.
   const [activeId, setActiveId] = useState<string | null>(null)
   const [sub, setSub] = useState<{ id: string; rect: DOMRect } | null>(null)
   const rows = useRef<(HTMLButtonElement | null)[]>([])
@@ -64,12 +59,10 @@ export function Menu(props: MenuProps): React.JSX.Element {
     entry.onSelect?.()
   }
 
-  // Capture phase, so keys reach the menu before the editor, which may still have focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (sub) return
       const current = shown[active] as MenuItemEntry | undefined
-      // "Del" must not take Backspace from a search box that still has text in it.
       const byHint = entries.find(
         (entry): entry is MenuItemEntry =>
           entry.kind === 'item' &&

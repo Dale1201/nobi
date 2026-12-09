@@ -7,7 +7,6 @@ const PAGE_FILE = /^(.*) ([0-9a-f]{32})\.html$/
 export interface ExportPage {
   notionId: string
   path: string
-  /** The folder its sub-pages live in. */
   folder: string
 }
 
@@ -30,16 +29,10 @@ export function dirOfPath(path: string): string {
 
 export interface TreeNode {
   notionId: string
-  /** Null for a top-level page of the export. */
   parent: string | null
-  /** The export folder a top-level page sits in, such as `Private & Shared`. */
   group: string
 }
 
-/**
- * Each page's parent and its children's order, from the sub-page links (`links`, in order of
- * appearance) every page contains.
- */
 export function buildTree(
   pages: ExportPage[],
   links: Map<string, string[]>
@@ -58,7 +51,6 @@ export function buildTree(
     if (list) list.push(id)
     else order.set(parent, [id])
   }
-  // Linked sub-pages first, in the order their parent shows them.
   for (const p of pages) {
     for (const childId of links.get(p.notionId) ?? []) {
       const child = byId.get(childId)
@@ -68,7 +60,6 @@ export function buildTree(
       push(p.notionId, childId)
     }
   }
-  // Pages nothing links to: their folder's page, else the top level.
   const rest = pages
     .filter((p) => !nodes.has(p.notionId))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))

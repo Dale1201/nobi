@@ -45,6 +45,12 @@ describe('page files', () => {
     expect(serializePage(page.meta, page.blocks)).toBe(text)
   })
 
+  it('drops a frontmatter id that is not safe as a folder name', () => {
+    for (const id of ['../x', 'a/b', 'a b', '.']) {
+      expect(parsePage(`---\nid: '${id}'\n---\n\nBody\n`).meta.id).toBeUndefined()
+    }
+  })
+
   it('keeps invalid frontmatter as a raw block, flagged, byte for byte', () => {
     const page = parsePage('---\nid: [oops\n---\nBody\n')
     expect(page.meta).toEqual({ extra: {} })
@@ -54,7 +60,6 @@ describe('page files', () => {
       props: { markdown: '---\nid: [oops\n---' },
       children: []
     })
-    // Below the id header the app adds when it first sees the file.
     const withId = '---\nid: abc\n---\n\n---\ntitle: [oops\n---\n\nBody\n'
     const again = parsePage(withId)
     expect(again.meta.id).toBe('abc')

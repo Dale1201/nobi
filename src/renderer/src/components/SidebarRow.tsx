@@ -32,7 +32,6 @@ export function SidebarRow({
   depth: number
   draggable?: boolean
   expandable?: boolean
-  /** Favorites keep their own expansion, apart from the page tree. */
   scope?: 'pages' | 'favorites'
 }): React.JSX.Element {
   const currentId = useApp((s) => s.currentId)
@@ -45,7 +44,6 @@ export function SidebarRow({
 
   const rowRef = useRef<HTMLDivElement>(null)
   const isCurrent = currentId === node.id
-  // Only the page tree answers a reveal, once, so favorites and remounts never move the list.
   const revealRequest = useApp((s) => s.revealRequest)
   useEffect(() => {
     if (scope !== 'pages' || revealRequest !== node.id) return
@@ -124,7 +122,6 @@ export function SidebarRow({
           if (target) void app().movePage(dragged, target.parentId, target.index)
         }}
       >
-        {/* Like Notion, the page icon turns into the expand arrow on hover. */}
         <span className={`sidebar-row-lead ${expandable ? 'expandable' : ''}`}>
           <span className="page-icon">
             <PageIconView icon={node.icon} />

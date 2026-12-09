@@ -29,7 +29,6 @@ export function AskAiButton(): React.JSX.Element | null {
   )
 }
 
-/** Cmd+J anywhere in the page, Space on an empty line, and the empty-line hint. */
 export function WriterKeys(): null {
   const editor = useAppEditor()
   const dom = useEditorDOMElement()
@@ -60,7 +59,6 @@ export function WriterKeys(): null {
       event.preventDefault()
       openWriter(editor)
     }
-    // Capture, so Space is taken before the editor types it.
     dom?.addEventListener('keydown', onKeyDown, true)
     return () => dom?.removeEventListener('keydown', onKeyDown, true)
   }, [editor, dom, shown, online, ready])

@@ -1,6 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { DEFAULT_AI_MODEL } from '../shared/ai'
+import { Serial } from '../shared/serial'
 import type { Settings } from '../shared/ipc'
 import { writeFileAtomic } from './workspace/fs-utils'
 
@@ -19,7 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export class SettingsStore {
   private current: Settings = { ...DEFAULT_SETTINGS }
-  private saving: Promise<void> = Promise.resolve()
+  private readonly saves = new Serial()
 
   constructor(private readonly file: string) {}
 
@@ -39,10 +40,7 @@ export class SettingsStore {
 
   async set(patch: Partial<Settings>): Promise<Settings> {
     this.current = { ...this.current, ...patch }
-    // One write at a time, each of the latest settings: overlapping writes can land out of order.
-    const write = this.saving.then(() => this.write())
-    this.saving = write.catch(() => {})
-    await write
+    await this.saves.run(() => this.write())
     return this.current
   }
 

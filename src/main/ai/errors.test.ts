@@ -35,7 +35,6 @@ it('treats overloaded and server errors as busy, with or without a status', () =
   expect(
     aiError(status(500, { type: 'error', error: { type: 'api_error', message: 'x' } })).kind
   ).toBe('busy')
-  // How the SDK reports an error event in the middle of a stream.
   const inStream = new Anthropic.APIError(
     undefined,
     overloaded,

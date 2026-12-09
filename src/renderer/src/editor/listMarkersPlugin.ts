@@ -11,7 +11,6 @@ interface Depths {
   number: number
 }
 
-// Containers can sit in block groups, columns or column lists, so every node is walked.
 function markers(doc: Node): DecorationSet {
   const decorations: Decoration[] = []
   const visit = (parent: Node, start: number, depths: Depths): void => {

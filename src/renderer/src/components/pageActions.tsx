@@ -15,7 +15,6 @@ import type { MenuItemEntry } from './menu/model'
 const app = useApp.getState
 const api = window.api
 
-/** Notion's shortcuts, shown as hints; pressing one runs its item while the menu is open. */
 export const SHORTCUTS = {
   duplicate: '⌘D',
   rename: '⌘⇧R',
@@ -117,7 +116,6 @@ export function copyPathEntry(id: string): MenuItemEntry {
   }
 }
 
-/** Sets the icon of a page that may not be open; tabs showing it follow once it is saved. */
 export function setPageIcon(id: string, icon: string | null): void {
   const patch = { icon }
   api.invoke('page:meta', { id, patch }).then(

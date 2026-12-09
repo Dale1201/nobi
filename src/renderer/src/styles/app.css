@@ -83,7 +83,6 @@ button {
   -webkit-app-region: no-drag;
 }
 
-/* ---------- tab bar ---------- */
 .tab-bar {
   height: var(--tab-bar-height);
   flex: none;
@@ -188,7 +187,6 @@ button {
   align-items: center;
   padding-inline: clamp(9px, 25cqw, 16px);
 }
-/* Too narrow for any of the title: the icon alone, centred. */
 @container (max-width: 44px) {
   .tab-inner {
     justify-content: center;
@@ -282,7 +280,6 @@ button {
 .tab-close button:hover {
   background: var(--hover-strong);
 }
-/* Like Notion, narrow tabs other than the active one have no close button. */
 @container (max-width: 52px) {
   .tab:not(.active) .tab-close {
     display: none;
@@ -318,7 +315,6 @@ button {
   z-index: 3;
 }
 
-/* ---------- tab panes ---------- */
 .tab-panes {
   flex: 1;
   min-width: 0;
@@ -329,12 +325,10 @@ button {
   inset: 0;
   display: flex;
 }
-/* Hidden, not removed, so a tab keeps its scroll, selection and undo while away. */
 .tab-pane:not(.active) {
   visibility: hidden;
 }
 
-/* ---------- welcome ---------- */
 .welcome {
   margin: auto;
   max-width: 420px;
@@ -364,7 +358,6 @@ button {
   background: #0077d4;
 }
 
-/* ---------- sidebar ---------- */
 .sidebar {
   position: relative;
   flex: none;
@@ -455,7 +448,6 @@ button {
   height: 22px;
   flex: none;
 }
-/* Outranks .icon-button's display, which comes later. */
 .sidebar-row-lead .sidebar-row-toggle {
   position: absolute;
   inset: 0;
@@ -575,11 +567,9 @@ button {
   outline: none;
 }
 
-/* ---------- menus ---------- */
 .menu {
   position: fixed;
-  /* Above modals, so a menu opened inside one shows over its backdrop. */
-  z-index: 160;
+  z-index: var(--z-above-modal);
   min-width: 220px;
   background: var(--menu-bg);
   box-shadow: var(--menu-shadow);
@@ -591,7 +581,6 @@ button {
 .menu:focus {
   outline: none;
 }
-/* Only the menu kit is capped; other popovers (Trash, icon picker) set their own widths. */
 .menu[role='menu'] {
   max-width: 320px;
 }
@@ -685,7 +674,6 @@ button {
   color: var(--text-tertiary);
 }
 
-/* ---------- top bar ---------- */
 .topbar {
   height: var(--topbar-height);
   flex: none;
@@ -740,7 +728,6 @@ button.breadcrumb:hover {
   color: var(--color-yellow);
 }
 
-/* ---------- page ---------- */
 /* A press on the scrollbar targets the scroller itself, so it never reaches .page-end. */
 .page-scroll.editable {
   display: flex;
@@ -806,7 +793,6 @@ button.breadcrumb:hover {
 }
 .page-header.has-cover {
   padding-top: 0;
-  /* Keeps the icon's negative margin from lifting the whole header over the cover buttons. */
   display: flow-root;
 }
 .page-header-icon {
@@ -875,12 +861,11 @@ button.breadcrumb:hover {
   content: attr(data-placeholder);
   color: var(--text-tertiary);
 }
-/* ---------- find ---------- */
 .find-bar {
   position: absolute;
   top: calc(var(--topbar-height) + 8px);
   right: 16px;
-  z-index: 50;
+  z-index: var(--z-find-bar);
   width: 380px;
   padding: 6px;
   display: flex;
@@ -919,7 +904,6 @@ button.breadcrumb:hover {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
-/* Lines the replace field up under the find field, past the chevron. */
 .find-replace-row {
   padding-left: 30px;
 }
@@ -1010,7 +994,6 @@ button.breadcrumb:hover {
   padding-bottom: 30vh;
 }
 
-/* ---------- icon picker ---------- */
 .icon-picker {
   padding: 4px 0 0;
   display: flex;
@@ -1025,14 +1008,12 @@ button.breadcrumb:hover {
   margin-bottom: 4px;
 }
 
-/* The editor's own side padding would double the page column's; block handles live in the margin. */
 .page-body .bn-editor {
   padding-inline: 0;
 }
 
 .toast {
   position: fixed;
-  /* Set while the import panel shows, so a message sits above it. */
   bottom: calc(20px + var(--import-panel-lift, 0px));
   left: 50%;
   transform: translateX(-50%);
@@ -1043,10 +1024,9 @@ button.breadcrumb:hover {
   box-shadow: var(--menu-shadow);
   color: var(--color-red);
   font-size: 14px;
-  z-index: 200;
+  z-index: var(--z-toast);
 }
 
-/* ---------- sidebar search and trash ---------- */
 .sidebar-nav {
   padding: 4px 8px 0;
   flex: none;
@@ -1061,11 +1041,10 @@ button.breadcrumb:hover {
   color: var(--text-tertiary);
 }
 
-/* ---------- modals ---------- */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 150;
+  z-index: var(--z-modal);
   background: var(--backdrop);
   display: flex;
   align-items: flex-start;
@@ -1080,7 +1059,6 @@ button.breadcrumb:hover {
   overflow: hidden;
 }
 
-/* ---------- search ---------- */
 .modal.search {
   width: min(755px, calc(100vw - 48px));
   max-height: min(560px, 76vh);
@@ -1203,7 +1181,6 @@ button.breadcrumb:hover {
   text-align: center;
 }
 
-/* ---------- buttons ---------- */
 .button-primary:disabled {
   opacity: 0.4;
   cursor: default;
@@ -1229,7 +1206,6 @@ button.breadcrumb:hover {
   background: var(--hover);
 }
 
-/* ---------- sidebar trash ---------- */
 .sidebar-footer {
   padding: 4px 8px 8px;
   flex: none;
@@ -1238,7 +1214,6 @@ button.breadcrumb:hover {
   background: var(--hover);
 }
 
-/* ---------- confirm dialogs ---------- */
 .modal.confirm {
   margin-top: 30vh;
   width: 320px;
@@ -1264,7 +1239,6 @@ button.breadcrumb:hover {
   margin-top: 18px;
 }
 
-/* ---------- banners ---------- */
 .banner {
   display: flex;
   align-items: center;
@@ -1306,7 +1280,6 @@ button.breadcrumb:hover {
   background: var(--hover);
 }
 
-/* ---------- read-only pages ---------- */
 .page-header-icon.static,
 .page-header-icon.static:hover {
   cursor: default;
@@ -1316,7 +1289,6 @@ button.breadcrumb:hover {
   cursor: default;
 }
 
-/* ---------- trash ---------- */
 .menu.trash-popover {
   width: 414px;
   max-height: min(520px, 70vh);
@@ -1399,7 +1371,6 @@ button.breadcrumb:hover {
   flex: none;
 }
 
-/* ---------- history ---------- */
 .modal.history {
   margin-top: 5vh;
   width: min(1150px, calc(100vw - 48px));
@@ -1478,7 +1449,6 @@ button.breadcrumb:hover {
   width: 100%;
 }
 
-/* ---------- Notion import ---------- */
 .import-panel {
   position: fixed;
   right: 20px;
@@ -1489,7 +1459,7 @@ button.breadcrumb:hover {
   background: var(--menu-bg);
   box-shadow: var(--menu-shadow);
   font-size: 14px;
-  z-index: 150;
+  z-index: var(--z-modal);
 }
 .import-panel-head {
   display: flex;
@@ -1579,8 +1549,6 @@ button.breadcrumb:hover {
   font-size: 12px;
 }
 
-/* ---------- settings ---------- */
-/* Sizes and colours from Notion's settings modal (web client, 2026-10-25). */
 .modal-backdrop:has(.modal.settings) {
   align-items: center;
 }

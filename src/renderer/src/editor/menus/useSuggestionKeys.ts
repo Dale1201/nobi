@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/**
- * One highlight for a suggestion menu, moved by both the pointer and the arrow keys, as in Notion.
- * BlockNote's own index ignores the pointer, so its keys are taken first, in the capture phase.
- */
+/** BlockNote's own index ignores the pointer, so its keys are taken first, in the capture phase. */
 export function useSuggestionKeys<T extends { key: string; disabled?: boolean }>(
   items: T[],
   onItemClick: ((item: T) => void) | undefined

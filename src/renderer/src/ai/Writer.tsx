@@ -38,14 +38,11 @@ type Phase = 'setup' | 'prompt' | 'writing' | 'review' | 'reply'
 
 interface Session {
   id: string
-  /** Whether there is text or blocks to work on, rather than a cursor. */
   selection: boolean
   selectedBlocks: string[]
-  /** The page as it was when the Writer opened, with the selection marked. */
   markdown: string
 }
 
-/** A result as it was rendered. */
 interface Shown {
   text: string
   partial: boolean
@@ -56,9 +53,7 @@ interface Turn {
   mode: AiMode | null
   text: string
   stopped: boolean
-  /** The page could not take the result where it goes. */
   misfit: boolean
-  /** The change under review when the turn began. */
   before: Shown | null
 }
 
@@ -71,20 +66,20 @@ function syncSelection(editor: AppEditor): void {
   const view = editor.prosemirrorView
   const dom = window.getSelection()
   if (!dom?.anchorNode || !dom.focusNode || !view.dom.contains(dom.anchorNode)) return
+  let anchor: number, head: number
   try {
-    const anchor = view.posAtDOM(dom.anchorNode, dom.anchorOffset)
-    const head = view.posAtDOM(dom.focusNode, dom.focusOffset)
-    const { selection } = view.state
-    if (selection.anchor === anchor && selection.head === head) return
-    editor.transact((tr) => tr.setSelection(TextSelection.create(tr.doc, anchor, head)))
+    anchor = view.posAtDOM(dom.anchorNode, dom.anchorOffset)
+    head = view.posAtDOM(dom.focusNode, dom.focusOffset)
   } catch {
-    // The DOM selection is not in text; the editor's own selection stands.
+    return
   }
+  const { selection } = view.state
+  if (selection.anchor === anchor && selection.head === head) return
+  editor.transact((tr) => tr.setSelection(TextSelection.create(tr.doc, anchor, head)))
 }
 
 function newSession(editor: AppEditor): Session {
   const selectedBlocks = selectedBlockIds(editor)
-  // A clicked image or other node is worked around like a cursor after its block.
   const state = editor.prosemirrorState
   const textSelected = !state.selection.empty && !nodeSelectedBlock(state)
   const mark = selectedBlocks.length
@@ -100,7 +95,6 @@ function newSession(editor: AppEditor): Session {
   }
 }
 
-/** Where the Writer sits: under the change, or under the selection or cursor. */
 function anchorPos(editor: AppEditor): number {
   const state = editor.prosemirrorState
   const pending = pendingOf(state)
@@ -126,7 +120,6 @@ export function WriterHost({
   active
 }: {
   title: string
-  /** False while the editor's tab is hidden. */
   active: boolean
 }): React.JSX.Element | null {
   const editor = useAppEditor()
@@ -146,21 +139,17 @@ export function WriterHost({
   const input = useRef<HTMLInputElement>(null)
 
   const skills = skillsFor(selection)
-  // The editor's own HTML for the reply, so it reads like the page it would be inserted into.
   const replyHtml = useMemo(
     () => (reply ? editor.blocksToHTMLLossy(resultBlocks(reply) as never) : ''),
     [editor, reply]
   )
-  // Skills start a request; once Claude has answered, typing revises it.
   const shown = phase === 'prompt' && !answered ? matchingSkills(skills, query) : []
 
-  /** Renders the turn's text; false when the page cannot take it where it goes. */
   const show = useCallback(
     (partial: boolean): boolean => {
       cancelAnimationFrame(frame.current)
       frame.current = 0
       const current = request.current
-      // A turn that brought nothing leaves the result under review as it is.
       if (!current?.text || current.mode === 'reply' || !hasPending(editor)) return true
       try {
         if (renderPending(editor, current.text, partial))
@@ -173,10 +162,8 @@ export function WriterHost({
     [editor]
   )
 
-  // While the answer streams, a frame the page cannot take is skipped; the last good one stays.
   const render = useCallback((): void => void show(true), [show])
 
-  // Written to the element directly: it follows every keystroke of the stream.
   const place = useCallback((): void => {
     const dom = editor.domElement
     const container = dom?.parentElement
@@ -186,7 +173,6 @@ export function WriterHost({
     const pos = Math.min(anchorPos(editor), editor.prosemirrorState.doc.content.size)
     const coords = view.coordsAtPos(pos, -1)
     const box = container.getBoundingClientRect()
-    // The page's own column: its first block may be a column, a toggle or a callout.
     const column = (dom.querySelector(':scope > .bn-block-group') ?? dom).getBoundingClientRect()
     const left = column.left - box.left
     el.style.top = `${coords.bottom - box.top + 6}px`
@@ -194,7 +180,6 @@ export function WriterHost({
     el.style.width = `${Math.min(WIDTH, box.width - left)}px`
   }, [editor])
 
-  /** `refocus` is false when the Writer goes because its tab or page did, which keep focus. */
   const close = useCallback(
     (refocus = true): void => {
       const s = session.current
@@ -282,12 +267,10 @@ export function WriterHost({
     })
   }
 
-  // Each request reports to the Writer that started it, through its id.
   useEffect(() => {
     const finish = (error: AiError | null): void => {
       const current = request.current
       if (!current) return
-      // Only the whole answer, or as far as it got, decides whether it fits.
       current.misfit = !show(current.stopped || error !== null)
       if (current.misfit) {
         if (current.before) {
@@ -296,7 +279,6 @@ export function WriterHost({
         } else if (hasPending(editor)) undoPending(editor)
       }
       const failed = current.misfit ? MISFIT : error
-      // An edit that finished with nothing deletes the selection.
       const deleted =
         !failed &&
         !current.stopped &&
@@ -323,7 +305,6 @@ export function WriterHost({
           setReply(delta.text)
           return
         }
-        // Text before a tool call arrives as a reply; an edit or insert replaces it.
         setReply('')
         if (!frame.current) frame.current = requestAnimationFrame(render)
       }),
@@ -337,7 +318,6 @@ export function WriterHost({
     return () => offs.forEach((off) => off())
   }, [editor, render, show])
 
-  // A hidden tab or a closed page takes its Writer with it.
   useEffect(() => {
     if (!active) closeRef.current(false)
   }, [active])
@@ -362,13 +342,11 @@ export function WriterHost({
     if (open && phase !== 'writing' && phase !== 'setup') input.current?.focus()
   }, [open, phase])
 
-  // Clicking away keeps a finished change, and leaves a running one alone, as in Notion.
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent): void => {
       if (popup.current?.contains(e.target as Node)) return
       if (phase === 'writing') {
-        // The page does not take clicks while Claude writes.
         if (editor.domElement?.contains(e.target as Node)) {
           e.preventDefault()
           e.stopPropagation()

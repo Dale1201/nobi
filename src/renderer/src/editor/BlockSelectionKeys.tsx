@@ -71,7 +71,6 @@ function onSelectionKey(
     selectBlocks(editor, next)
     return true
   }
-  // Shortcuts like Cmd+D, Cmd+/ and Cmd+C have their own handlers; typing is ignored, as in Notion.
   return !mod && e.key.length === 1
 }
 

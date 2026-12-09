@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** On the first launch as Nobi, takes over the app data saved under the old name, Nobsidian. */
 export function migrateUserData(appData: string, userData: string): void {
   const legacy = join(appData, 'Nobsidian')
   if (existsSync(join(userData, 'settings.json')) || !existsSync(legacy)) return

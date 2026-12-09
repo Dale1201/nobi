@@ -3,7 +3,6 @@ import { findNode } from '../lib/tree'
 import { useApp } from '../store'
 import { Popover } from './Popover'
 
-/** Renames a page in place; Enter or a click outside saves, Escape cancels. */
 export function RenamePopover({
   anchor,
   pageId,

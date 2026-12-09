@@ -22,7 +22,6 @@ function canSearch(): boolean {
   return workspace !== null && overlay === null && confirms === 0
 }
 
-// Cmd+K on selected text is the editor's link shortcut, even before its toolbar has appeared.
 function editorHasSelection(): boolean {
   const selection = window.getSelection()
   const node = selection?.anchorNode
@@ -50,7 +49,6 @@ export function App(): React.JSX.Element | null {
     })
     const offMissing = api.on('workspace:missing', () => useApp.getState().workspaceMissing())
     const offImport = api.on('import:status', (status) => useApp.getState().setImportStatus(status))
-    // Cmd+K opens search unless the editor used it to add a link to selected text.
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'k') return
       if (e.defaultPrevented || !canSearch() || editorHasSelection()) return
@@ -70,7 +68,6 @@ export function App(): React.JSX.Element | null {
   useEffect(() => {
     const run = (cmd: MenuCommand): void => {
       const app = useApp.getState()
-      // The drawing editor covers the window; only the theme may change under it.
       if (app.overlay?.kind === 'drawing' && cmd !== 'toggle-theme') return
       if (cmd === 'new-page') void app.createPage(null)
       if (cmd === 'open-folder') void app.chooseWorkspace()
@@ -116,7 +113,6 @@ export function App(): React.JSX.Element | null {
         <Welcome />
       ) : (
         <>
-          {/* The drawing editor covers the window; nothing under it may take focus or clicks. */}
           <div className="app-content" inert={overlay?.kind === 'drawing'}>
             <TabBar />
             <div className="app-body">

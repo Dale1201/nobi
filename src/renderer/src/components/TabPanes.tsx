@@ -4,7 +4,6 @@ import { useApp } from '../store'
 import { PageView } from './PageView'
 import { TrashedPageView } from './TrashedPageView'
 
-/** Every tab shown so far stays mounted, hidden while inactive, so it keeps its place and undo. */
 export function TabPanes({ theme }: { theme: 'light' | 'dark' }): React.JSX.Element {
   const state = useApp((s) => s.tabs)
   // Panes keep the order they were first shown in: moving a pane's node would reset its scroll.

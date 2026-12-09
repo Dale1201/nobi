@@ -30,7 +30,6 @@ export class SearchIndex {
     this.docs.set(id, doc)
   }
 
-  /** Updates a title without touching indexed text (or before the text is known). */
   setTitle(id: string, title: string): void {
     const current = this.docs.get(id)
     if (current?.title === title) return

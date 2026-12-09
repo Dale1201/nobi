@@ -59,13 +59,11 @@ export const TOOLS: Record<AiMode, Tool> = {
   )
 }
 
-/** Keeps PAGE_LIMIT characters centred on the selection or cursor, marking each cut. */
 export function trimPage(markdown: string): string {
   if (markdown.length <= PAGE_LIMIT) return markdown
   const from = markdown.indexOf(SELECTION_START)
   const close = markdown.indexOf(SELECTION_END)
   const to = from >= 0 && close > from ? close + SELECTION_END.length : -1
-  // A selection longer than the window keeps its start, and is closed where it is cut.
   if (to >= 0 && to - from > PAGE_LIMIT) {
     const cut = from + PAGE_LIMIT < close
     return (
@@ -91,7 +89,6 @@ function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 }
 
-/** The instruction for a new request: a skill's own, a finished prefill, or free text. */
 export function instructionText(start: AiStart): string {
   const typed = start.instruction?.trim() ?? ''
   if (!start.skill) return typed
@@ -102,7 +99,6 @@ export function instructionText(start: AiStart): string {
   return `${typed}. Apply it to the selection.`
 }
 
-/** Free text lets Claude choose between changing the page and replying. */
 export function toolsFor(start: AiStart): Tool[] | null {
   if (start.skill) return null
   return [start.selection ? TOOLS.edit : TOOLS.insert, TOOLS.reply]
@@ -127,7 +123,6 @@ export function firstMessage(start: AiStart): MessageParam {
   }
 }
 
-/** A follow-up after `previous`, Claude's last turn, which is sent back unchanged. */
 export function followUpMessage(
   previous: Anthropic.Beta.Messages.BetaContentBlock[],
   text: string

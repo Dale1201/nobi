@@ -25,7 +25,6 @@ const png = (async () =>
     headers: { 'content-type': 'image/png' }
   })) as unknown as typeof fetch
 
-// Converting the fixture is the slow part, so it runs once and each test lands a copy.
 let converted: { staging: string; manifest: ImportManifest }
 beforeAll(async () => {
   const staging = await mkdtemp(join(tmpdir(), 'nobi-import-fixture-'))
@@ -207,7 +206,6 @@ describe('landing an import', () => {
     const manifest = await importFixture(ws)
     const attachmentsBefore = await readdir(join(root, 'attachments')).catch(() => [])
     const treeBefore = JSON.stringify(ws.tree())
-    // A file where the output folder should be makes the page writes fail after the files moved.
     await writeFile(join(manifest.staging, 'out'), 'not a folder')
     await expect(ws.landImport(manifest, manifest.staging)).rejects.toThrow()
     expect(await readdir(join(root, 'attachments')).catch(() => [])).toEqual(attachmentsBefore)
@@ -219,7 +217,6 @@ describe('landing an import', () => {
   it('lands the import when saving the state fails after the pages are added', async () => {
     const ws = await Workspace.open(root)
     const manifest = await importFixture(ws)
-    // A folder where the state file should be makes saving the state fail after the pages are added.
     await rm(join(root, '.nobi', 'workspace.json'), { force: true })
     await mkdir(join(root, '.nobi', 'workspace.json'))
     const events: WorkspaceEvent[] = []

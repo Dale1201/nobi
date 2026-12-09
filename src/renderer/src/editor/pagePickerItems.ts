@@ -2,7 +2,6 @@ export interface PickerPage {
   id: string
   title: string
   icon?: string
-  /** Muted parent path, such as "Notes / Rust". */
   path: string
 }
 

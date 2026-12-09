@@ -36,7 +36,6 @@ const onMiddleDown = (e: React.MouseEvent): void => {
 
 export const PageLinkContext = createContext<PageLinkContextValue | null>(null)
 
-/** A link to a page that is gone shows the name its file had. */
 function missingTitle(href: string): string {
   return decodeHref(href.split('/').pop() ?? href).replace(/\.md$/i, '') || href
 }
@@ -131,7 +130,6 @@ export const createPageLink = createReactBlockSpec(
     render: function PageLinkBlock({ block }) {
       const ctx = useContext(PageLinkContext)
       const target = ctx?.resolve(block.props.href)
-      // A page deleted while this link shows keeps the title it had.
       const [seen, setSeen] = useState(target?.title)
       if (target && target.title !== seen) setSeen(target.title)
       return (
@@ -164,7 +162,6 @@ export const createDrawing = createReactBlockSpec(
     render: function DrawingBlock({ block, editor }) {
       const { url } = block.props
       const [missing, setMissing] = useState<string | null>(null)
-      // A new drawing has no file until its editor saves one.
       if (!url) return <div className="nb-drawing-new" />
       if (missing === url) {
         return (
@@ -197,7 +194,6 @@ interface TocEntry {
   text: string
 }
 
-// Structural, so the block spec does not depend on the schema type it is part of.
 interface OutlineBlock {
   id: string
   type: string
@@ -228,7 +224,6 @@ function sameEntries(a: TocEntry[], b: TocEntry[]): boolean {
   )
 }
 
-/** A heading in a collapsed toggle has no box, so scroll to the nearest ancestor that does. */
 function scrollToBlock(root: HTMLElement | undefined, id: string): void {
   let el = root?.querySelector<HTMLElement>(`[data-id="${id}"]`) ?? null
   while (el && el.getClientRects().length === 0) {

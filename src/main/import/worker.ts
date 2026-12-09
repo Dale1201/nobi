@@ -26,6 +26,5 @@ const running = runImport({
 parentPort!.on('message', (command: WorkerCommand) => {
   if (command.type !== 'stop') return
   controller.abort()
-  // With the port closed and the zips closed, nothing keeps the thread alive.
   void running.finally(() => parentPort!.close())
 })

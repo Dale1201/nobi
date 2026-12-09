@@ -21,7 +21,6 @@ function summary(status: Exclude<ImportStatus, { state: 'running' }>): string {
   return `${pages} ${plural(status.issues, 'thing needs', 'things need')} a look.`
 }
 
-/** Lifts messages (`.toast`) above the panel while it shows, so the two never overlap. */
 function liftMessages(panel: HTMLDivElement | null): (() => void) | undefined {
   if (!panel) return
   const root = document.documentElement.style
@@ -35,7 +34,6 @@ function liftMessages(panel: HTMLDivElement | null): (() => void) | undefined {
   }
 }
 
-/** The bottom-right card that follows a Notion import; editing carries on underneath it. */
 export function ImportPanel(): React.JSX.Element | null {
   const status = useApp((s) => s.importStatus)
   if (!status) return null

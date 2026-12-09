@@ -14,11 +14,9 @@ import { selectionQuery } from '../editor/find/matches'
 import type { AppEditor } from '../editor/schema'
 import { ArrowUpIcon, ChevronDownIcon, CloseIcon } from './icons'
 
-/** Find commands from the menu, for the active tab's page. */
 export const FIND_EVENT = 'nobi:find'
 export type FindCommand = Extract<MenuCommand, `find${string}`>
 
-/** Notion's find and replace bar, at the top right of the page. */
 export function FindBar({
   active,
   getEditor,
@@ -26,7 +24,6 @@ export function FindBar({
 }: {
   active: boolean
   getEditor: () => AppEditor | null
-  /** Changes when the page's editor is replaced, as a reload does. */
   editorKey: number
 }): React.JSX.Element | null {
   const [open, setOpen] = useState(false)
@@ -36,7 +33,6 @@ export function FindBar({
   const [replacement, setReplacement] = useState('')
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const findInput = useRef<HTMLInputElement>(null)
-  // Bumped by each find command; the field is focused and selected before the next keystroke.
   const [focusRequest, requestFocus] = useReducer((n: number) => n + 1, 0)
   const editor = open ? getEditor() : null
 
@@ -108,7 +104,6 @@ export function FindBar({
     findInput.current?.select()
   }, [focusRequest])
 
-  // Matches follow edits made while the bar is open, and a reloaded page's new editor.
   useEffect(() => {
     const ed = open ? getEditor() : null
     if (!ed) return
@@ -128,7 +123,6 @@ export function FindBar({
       className="find-bar"
       data-testid="find-bar"
       role="search"
-      // Buttons leave focus in the field, so it is never lost to a button that becomes disabled.
       onMouseDown={(e) => {
         if ((e.target as Element).closest('button')) e.preventDefault()
       }}

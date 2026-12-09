@@ -1,10 +1,8 @@
 export const TAB_BAR_HEIGHT = 36
 
 export interface WindowControls {
-  /** Where the traffic lights go, as BrowserWindow's trafficLightPosition. */
   x: number
   y: number
-  /** Width the traffic lights take at the left of the tab bar. */
   inset: number
 }
 

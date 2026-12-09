@@ -50,7 +50,6 @@ function ColorIcon({
   )
 }
 
-// BlockNote's ColorStyleButton, reporting the picked color.
 export function AppColorStyleButton(): React.JSX.Element | null {
   const editor = useBlockNoteEditor<
     AppSchema['blockSchema'],

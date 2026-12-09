@@ -14,7 +14,6 @@ const MAX_ITEMS = 50
 const NONE: string[] = []
 
 interface Item {
-  /** null is the top level, offered by the Move to picker. */
   id: string | null
   title: string
   icon?: string
@@ -38,13 +37,11 @@ function itemOf(tree: PageNode[], node: PageNode, titleRanges: TextRange[] = [])
   }
 }
 
-/** Ranges of every query term in `title`, or null unless all of them occur. */
 function titleMatch(title: string, terms: string[]): TextRange[] | null {
   if (terms.some((t) => findRanges(title, [t]).length === 0)) return null
   return findRanges(title, terms)
 }
 
-/** Pages a page can be moved under: everything except itself and its sub-pages. */
 function moveTargets(tree: PageNode[], moving: string, terms: string[]): Item[] {
   const out: Item[] = []
   const top = titleMatch('Top level', terms)
@@ -61,7 +58,6 @@ function moveTargets(tree: PageNode[], moving: string, terms: string[]): Item[] 
   return out.slice(0, MAX_ITEMS)
 }
 
-/** Cmd+K search, or the "Move to" picker when `moving` is a page id. */
 export function SearchModal({ moving }: { moving?: string }): React.JSX.Element {
   const tree = useApp((s) => s.tree)
   const workspace = useApp((s) => s.workspace)

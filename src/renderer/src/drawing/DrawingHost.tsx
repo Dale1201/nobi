@@ -11,7 +11,6 @@ window.EXCALIDRAW_ASSET_PATH = `${ASSET_SCHEME}://${EXCALIDRAW_HOST}/`
 
 const DrawingEditor = lazy(() => import('./DrawingEditor'))
 
-/** A failure to load or render Excalidraw closes only the drawing, not the whole window. */
 class DrawingErrorBoundary extends Component<
   { session: DrawingSession; children: ReactNode },
   { error: unknown }

@@ -2,8 +2,6 @@ import { DEFAULT_CALLOUT_BACKGROUND, type Block, type Inline, type StyledText } 
 import { isColor } from './html'
 import { cleanStyles, linkText, sameStyles } from './inline'
 
-// Reduces editor-shaped blocks (ids, default props, TableCell objects) to the
-// minimal form markdownToBlocks produces, so documents can be compared.
 export function normalizeBlocks(blocks: Block[]): Block[] {
   const out = blocks.map(normalizeBlock)
   while (out.length) {

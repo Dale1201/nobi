@@ -5,12 +5,9 @@ import type { MapContext } from '@shared/notion/types'
 
 const api = window.api
 
-/** What a downloaded web image's block becomes: the image, or a link to it. */
 export type ImageUpdate = Omit<ImageBlock, 'children'> | Omit<ParagraphBlock, 'children'>
 
-/** A web image inserted at its web address, to download and update in place afterwards. */
 export interface WebImage {
-  /** The id its block is inserted with. */
   id: string
   download(): Promise<ImageUpdate>
 }
@@ -18,14 +15,9 @@ export interface WebImage {
 export interface PastedNotion {
   blocks: Block[]
   images: WebImage[]
-  /** Images and files uploaded to Notion, which a paste cannot bring over. */
   uploads: number
 }
 
-/**
- * Turns a Notion copy into blocks: links to pages imported earlier point at them. Web images
- * keep their web address; each `images` entry downloads one into attachments/.
- */
 export async function prepareNotionPaste(clipboard: NotionClipboard): Promise<PastedNotion> {
   const ids = notionPageIds(clipboard)
   const imported = ids.length
@@ -68,7 +60,6 @@ async function downloadImage(block: ImageBlock): Promise<ImageUpdate> {
     const url = await api.invoke('attachment:fetch', { url: block.props.url })
     return { type: 'image', props: { ...block.props, url } }
   } catch {
-    // Keep a link to it rather than an image the app is not allowed to load.
     const text = block.props.caption || block.props.url
     return {
       type: 'paragraph',

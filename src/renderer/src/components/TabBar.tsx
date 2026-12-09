@@ -8,7 +8,6 @@ import { Menu } from './menu/Menu'
 import { PageIconView } from './PageIconView'
 
 const api = window.api
-// The pointer moves this far before a press on a tab becomes a drag.
 const DRAG_THRESHOLD = 4
 
 function tabLabel(tab: Tab, tree: PageNode[]): { title: string; icon?: string } {
@@ -24,7 +23,6 @@ function useFullscreen(): boolean {
   return fullscreen
 }
 
-/** The window's top row: traffic lights, sidebar toggle, back and forward, tabs and the new tab button. */
 export function TabBar(): React.JSX.Element {
   const state = useApp((s) => s.tabs)
   const tree = useApp((s) => s.tree)
@@ -49,7 +47,6 @@ export function TabBar(): React.JSX.Element {
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [state?.activeId, state?.tabs.length])
 
-  /** Index of the gap between tabs nearest to x: 0 is before the first tab. */
   const boundaryAt = (x: number): { boundary: number; x: number } => {
     const tabs = [...(listRef.current?.querySelectorAll<HTMLElement>('.tab') ?? [])]
     const list = listRef.current!.getBoundingClientRect()

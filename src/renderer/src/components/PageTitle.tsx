@@ -3,7 +3,6 @@ import { registerFlusher, useApp } from '../store'
 
 const RENAME_DELAY_MS = 400
 
-/** Big editable title; renames the page file shortly after typing stops. */
 export function PageTitle({
   id,
   title,
@@ -16,7 +15,6 @@ export function PageTitle({
   const ref = useRef<HTMLHeadingElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latest = useRef(title)
-  // The last title sent to the main process; snapshots echoing older renames are ignored.
   const committed = useRef(title)
 
   const commit = useCallback((): Promise<void> => {
@@ -29,7 +27,6 @@ export function PageTitle({
 
   useEffect(() => {
     if (ref.current) ref.current.textContent = latest.current
-    // A brand-new page starts with the cursor in its title, like Notion.
     if (latest.current === '') ref.current?.focus()
     const unregister = registerFlusher(() => commit().then(() => true))
     return () => {
@@ -41,7 +38,6 @@ export function PageTitle({
   useEffect(() => {
     const el = ref.current
     if (!el || timer.current || title === committed.current || document.activeElement === el) return
-    // Renamed elsewhere (sidebar, or a failed rename being reverted).
     latest.current = title
     committed.current = title
     el.textContent = title

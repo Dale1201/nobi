@@ -13,12 +13,10 @@ import { PageIconView } from './PageIconView'
 
 const editorLanguage = createLanguageResolver(codeBlockOptions.supportedLanguages)
 
-// Links to pages that are not in the workspace (deleted sub-pages) have nowhere to go.
 const openLink = (href: string, click?: LinkClick): void => {
   if (!/\.md$/i.test(decodeHref(href))) openHref(href, click)
 }
 
-/** A page shown as it is (a trashed page or an old version); nothing on it can be edited. */
 export function ReadOnlyPage({
   doc,
   theme
@@ -51,7 +49,6 @@ export function ReadOnlyPage({
               <PageIconView icon={doc.meta.icon} size={78} />
             </div>
           )}
-          {/* Keeps the gap the editable page's hover controls take. */}
           <div className="page-header-controls" aria-hidden />
           <h1 className="page-title static">{doc.title || 'Untitled'}</h1>
         </div>

@@ -13,16 +13,12 @@ interface StoredKey {
   encrypted: string
 }
 
-/** Shows enough of a key to recognise it, and nothing that would let anyone use it. */
 export function keyHint(key: string): string {
   const tail = key.slice(-4)
   return key.startsWith('sk-ant-') ? `sk-ant-…${tail}` : `…${tail}`
 }
 
-/**
- * The Anthropic API key, encrypted at rest; it never leaves the main process.
- * Only saving or using the key reaches the codec, since on macOS that asks for Keychain access.
- */
+/** Only saving or using the key reaches the codec, since on macOS that asks for Keychain access. */
 export class KeyStore {
   private cached: string | null | undefined
 
@@ -39,7 +35,6 @@ export class KeyStore {
     return (await this.read())?.hint ?? null
   }
 
-  /** Rejects when the key can't be decrypted, such as when Keychain access is denied. */
   async get(): Promise<string | null> {
     if (this.cached !== undefined) return this.cached
     const stored = await this.read()

@@ -18,7 +18,6 @@ export const REPORT_TITLE = 'Import report'
 const STAGING_PREFIX = 'import-'
 const WRITE_CONCURRENCY = 16
 
-/** Staging folders for imports, inside the workspace so landing is a rename. */
 export class PageImports {
   private readonly active = new Set<string>()
 
@@ -40,7 +39,6 @@ export class PageImports {
     await rm(staging, { recursive: true, force: true })
   }
 
-  /** Removes staging left by an import that was interrupted by a crash or quit. */
   async removeStale(): Promise<void> {
     const dir = join(this.core.root, APP_DIR)
     const names = await readdir(dir).catch(() => [] as string[])
@@ -52,7 +50,6 @@ export class PageImports {
     }
   }
 
-  /** Moves a staged import into the workspace under a new top-level page. */
   async land(manifest: ImportManifest, staging: string): Promise<ImportResult> {
     const core = this.core
     const rootId = randomUUID()
@@ -86,7 +83,6 @@ export class PageImports {
       paths.set(page.id, joinPath(dir, `${stem}.md`))
     }
 
-    // Pages are written under staging and moved in by renames; a failure before the last rename is undone.
     const out = join(staging, 'out')
     const undo: Array<() => Promise<void>> = []
     const texts = new Map<string, string>()
@@ -121,7 +117,6 @@ export class PageImports {
         if (page.id !== rootId) indexed.set(page.id, blocksText(blocks))
         files.push([join(out, ...path.split('/')), text])
       }
-      // Each write waits on its own fsync, so one at a time is slow on a busy disk.
       await inPool(files, WRITE_CONCURRENCY, async ([file, text]) => {
         await mkdir(dirname(file), { recursive: true })
         await writeFileAtomic(file, text)
@@ -151,7 +146,6 @@ export class PageImports {
       if (page.parentId) (core.state.order[page.parentId] ??= []).push(page.id)
     }
     core.insertOrder(null, rootId)
-    // The pages are in; without the saved order, siblings sort by name after a restart.
     await core.persist().catch((err: unknown) => {
       console.error('Could not save the workspace state after an import', err)
     })
@@ -163,7 +157,6 @@ export class PageImports {
     }
   }
 
-  /** Gives each staged file its final name in attachments/; returns key -> internal href. */
   private async moveFiles(
     manifest: ImportManifest,
     undo: Array<() => Promise<void>>
@@ -190,7 +183,6 @@ export class PageImports {
   }
 }
 
-/** A name is taken if it is a file or a folder: a page's file and its children's folder share a stem. */
 function uniqueStem(taken: Set<string>, stem: string): string {
   for (let n = 1; ; n++) {
     const candidate = n === 1 ? stem : `${stem} (${n})`
@@ -279,7 +271,6 @@ function reportBlocks(manifest: ImportManifest, now: Date): Block[] {
   return blocks
 }
 
-/** Runs `work` on at most `size` items at a time; a failure stops the rest once those running end. */
 async function inPool<T>(
   items: T[],
   size: number,

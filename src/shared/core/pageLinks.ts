@@ -1,7 +1,6 @@
 import type { Block } from './blocks'
 import { mapBlockLinks } from './links'
 
-/** Every link target in `blocks`, mapped to whether it only appears as page link blocks. */
 export function pageLinkTargets(blocks: Block[]): Map<string, boolean> {
   const all = new Map<string, number>()
   mapBlockLinks(blocks, (href) => {

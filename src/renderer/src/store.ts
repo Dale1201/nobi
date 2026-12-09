@@ -8,10 +8,7 @@ import { findNode, firstPageId, pathTo } from './lib/tree'
 
 const api = window.api
 
-// Editors register a flush so pending autosaves land before destructive actions and quit.
-// A flush resolves false when edits are still unsaved afterwards.
 const flushers = new Set<() => Promise<boolean>>()
-// Run before the others, for work that ends in an edit the page editors must still save.
 const firstFlushers = new Set<() => Promise<boolean>>()
 export function registerFlusher(
   fn: () => Promise<boolean>,
@@ -26,7 +23,6 @@ export async function flushAll(): Promise<boolean> {
   return [...first, ...(await Promise.all([...flushers].map((fn) => fn())))].every(Boolean)
 }
 
-// Each tab's page reports where it is scrolled, read when the tab leaves that page.
 const scrollers = new Map<string, () => number>()
 export function registerScroller(tabId: string, fn: () => number): () => void {
   scrollers.set(tabId, fn)
@@ -42,7 +38,6 @@ function showError(message: string): void {
   errorTimer = setTimeout(() => useApp.setState({ error: null }), 6000)
 }
 
-/** Edits an editor could not save when it closed, with the state it held them in. */
 export interface Rescue {
   blocks: Block[]
   revision: number
@@ -66,31 +61,20 @@ interface AppState {
   tree: PageNode[]
   favorites: string[]
   settings: Settings | null
-  /** The open tabs; null while no workspace is open or it has no pages. */
   tabs: tabs.TabsState | null
-  /** The active tab's page; null while it shows a Trash entry. */
   currentId: string | null
   renamingId: string | null
   error: string | null
   overlay: Overlay | null
-  /** Open confirm dialogs; while any is open, nothing else opens over it. */
   confirms: number
-  /** Rescued edits by page id, waiting for that page's editor to show them again. */
   rescued: Record<string, Rescue>
-  /** The Notion import shown in the progress panel; null once dismissed. */
   importStatus: ImportStatus | null
-  /** The sidebar's width while it is being dragged, before it is saved. */
   sidebarDrag: number | null
-  /** Tabs whose page shows the conflict banner. */
   conflictTabs: string[]
 
   init: () => Promise<void>
   chooseWorkspace: () => Promise<void>
   applySnapshot: (snapshot: TreeSnapshot) => void
-  /**
-   * `scroll: false` when the page was picked in the sidebar, which is already showing it.
-   * `tab` opens it in a new tab instead of the active one.
-   */
   openPage: (id: string, options?: { scroll?: boolean; tab?: TabTarget }) => void
   back: () => void
   forward: () => void
@@ -111,12 +95,10 @@ interface AppState {
   renamePage: (id: string, title: string) => Promise<void>
   movePage: (id: string, parentId: string | null, index: number) => Promise<void>
   trashPage: (id: string) => Promise<void>
-  /** `open: false` stays on the current page, as duplicating a page block does. */
   duplicatePage: (id: string, options?: { open?: boolean }) => Promise<void>
   showTrashEntry: (item: TrashItem) => void
   restoreTrash: (entry: string) => Promise<void>
   deleteTrash: (entry: string) => Promise<void>
-  /** A tab's Trash entry could not be read: it is gone, so the tab steps back. */
   trashEntryGone: (entry: string) => void
   setOverlay: (overlay: Overlay | null) => void
   workspaceMissing: () => void
@@ -124,7 +106,6 @@ interface AppState {
   updateSettings: (patch: Partial<Settings>) => Promise<void>
   setExpanded: (id: string, open: boolean) => Promise<void>
   revealInSidebar: (id: string) => Promise<void>
-  /** The page whose sidebar row should scroll into view once it shows, or null. */
   revealRequest: string | null
   takeReveal: (id: string) => void
   setRenaming: (id: string | null) => void
@@ -132,7 +113,6 @@ interface AppState {
   rescue: (id: string, rescue: Rescue) => Promise<void>
   takeRescued: (id: string) => void
   showMessage: (message: string) => void
-  /** Imports these zips, or asks which ones when none are given. */
   startImport: (paths?: string[]) => Promise<void>
   cancelImport: () => Promise<void>
   setImportStatus: (status: ImportStatus | null) => void
@@ -150,13 +130,11 @@ function currentOf(state: tabs.TabsState | null): string | null {
   return state ? tabs.tabPageId(tabs.activeTab(state)) : null
 }
 
-/** Records the active tab's scroll position, before it shows something else. */
 function withScroll(state: tabs.TabsState): tabs.TabsState {
   const read = scrollers.get(state.activeId)
   return read ? tabs.setScroll(state, state.activeId, read()) : state
 }
 
-// While a workspace's saved tabs load, a tree update must not open a tab and save over them.
 let restoring = false
 let settingsWrites = 0
 
@@ -164,7 +142,6 @@ export const useApp = create<AppState>((set, get) => {
   const usable = (e: tabs.TabEntry): boolean =>
     e.kind === 'trash' || findNode(get().tree, e.pageId) !== null
 
-  /** Shows the new tabs, saves them for the workspace, and counts a newly shown page as recent. */
   const setTabs = (next: tabs.TabsState | null, options?: { reveal?: boolean }): void => {
     const before = get().currentId
     const currentId = currentOf(next)
@@ -184,7 +161,6 @@ export const useApp = create<AppState>((set, get) => {
     if (Object.keys(patch).length) void get().updateSettings(patch)
   }
 
-  /** Moves a tab within its history; back and forward skip pages that are gone. */
   const go = (delta: 1 | -1): void => {
     const state = get().tabs
     if (!state) return
@@ -196,7 +172,6 @@ export const useApp = create<AppState>((set, get) => {
     setTabs(next, { reveal: true })
   }
 
-  /** The tab steps back to the nearest earlier usable entry, or closes; the last tab opens the first page. */
   const stepBack = (state: tabs.TabsState, tabId: string): tabs.TabsState | null => {
     const tab = state.tabs.find((t) => t.id === tabId)!
     const index = tabs.nearest(tab, -1, usable)
@@ -209,7 +184,6 @@ export const useApp = create<AppState>((set, get) => {
     return first ? tabs.initialTabs(first) : null
   }
 
-  /** Tabs showing pages that left the tree show their Trash entry, or step back if they are gone. */
   const settleMissing = async (previous: PageNode[]): Promise<void> => {
     const missing = (state: tabs.TabsState): tabs.Tab[] =>
       state.tabs.filter((t) => {
@@ -245,7 +219,6 @@ export const useApp = create<AppState>((set, get) => {
     setTabs(state)
   }
 
-  /** The workspace's saved tabs, or one tab on its last page or first page. */
   const restoreTabs = async (root: string): Promise<void> => {
     restoring = true
     try {
@@ -311,7 +284,6 @@ export const useApp = create<AppState>((set, get) => {
     },
 
     chooseWorkspace: async () => {
-      // Pending edits must land in the workspace they belong to.
       if (!(await flushAll())) return
       let workspace: WorkspaceInfo | null
       try {
@@ -339,7 +311,6 @@ export const useApp = create<AppState>((set, get) => {
     applySnapshot: ({ pages, favorites }) => {
       const previous = get().tree
       set({ tree: pages, favorites })
-      // Pages can arrive after the workspace opened with none, or after the last one was deleted.
       if (!get().tabs && !restoring && get().workspace && pages.length) {
         setTabs(tabs.initialTabs(pages[0].id))
         return
@@ -362,7 +333,6 @@ export const useApp = create<AppState>((set, get) => {
         setTabs(next, { reveal: target === 'foreground' })
         return
       }
-      // The page is already open, but a search or link to it still shows it in the sidebar.
       if (id === get().currentId) {
         if (options?.scroll !== false) set({ revealRequest: id })
         void get().revealInSidebar(id)
@@ -387,7 +357,6 @@ export const useApp = create<AppState>((set, get) => {
     closeTab: (id) => {
       const state = get().tabs
       if (!state) return
-      // The last tab stays saved, so the window opens on it again.
       if (state.tabs.length === 1) {
         void api.invoke('window:close', undefined)
         return
@@ -434,7 +403,6 @@ export const useApp = create<AppState>((set, get) => {
     },
 
     createPage: async (parentId, index, options) => {
-      // The parent gets a link to the new page; open editors save first, so they can reload it.
       if (parentId) await flushAll()
       const node = await api.invoke('page:create', { parentId, index, link: true })
       if (parentId) await get().setExpanded(options?.expandKey ?? parentId, true)
@@ -486,7 +454,6 @@ export const useApp = create<AppState>((set, get) => {
     },
 
     restoreTrash: async (entry) => {
-      // A restore can link the page from its parent again; open editors save first.
       if (!(await flushAll())) return
       try {
         const id = await api.invoke('trash:restore', { entry })
@@ -550,7 +517,6 @@ export const useApp = create<AppState>((set, get) => {
     },
 
     updateSettings: async (patch) => {
-      // Applied at once so a patch sent before the last one returns builds on it, not on stale settings.
       const settings = get().settings
       if (settings) set({ settings: { ...settings, ...patch } })
       const write = ++settingsWrites
@@ -614,20 +580,17 @@ export const useApp = create<AppState>((set, get) => {
       set({ conflictTabs: conflict ? [...tabs, tabId] : tabs })
     },
 
-    /** Shows what failed and re-syncs the sidebar with what is actually on disk. */
     reportError: async (action, err) => {
       showError(`Couldn't ${action} the page: ${errorReason(err)}`)
       const snapshot = await api.invoke('tree:get', undefined).catch(() => null)
       if (snapshot) get().applySnapshot(snapshot)
     },
 
-    /** Opens the page again in a new tab with the edits, or a new page with them if it was deleted. */
     rescue: async (id, rescue) => {
       if (findNode(get().tree, id)) {
         set({ rescued: { ...get().rescued, [id]: rescue } })
         return get().openPage(id, { tab: 'foreground' })
       }
-      // With the notes folder gone, creating a page would bring back an empty copy of it.
       if (!get().workspace) return
       try {
         const node = await api.invoke('page:create', {

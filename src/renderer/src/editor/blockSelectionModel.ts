@@ -11,7 +11,6 @@ function readingOrder(nodes: OutlineNode[], out: string[] = []): string[] {
   return out
 }
 
-/** `canSelect` leaves out blocks that are not on screen, such as children of closed toggles. */
 export function stepSelection(
   doc: OutlineNode[],
   ids: string[],
@@ -27,7 +26,6 @@ export function stepSelection(
   return merged.filter((id, i) => merged.indexOf(id) === i)
 }
 
-/** The selected blocks without those whose parent is selected too; acting on a parent covers them. */
 export function topLevelIds(doc: OutlineNode[], ids: string[]): string[] {
   const chosen = new Set(ids)
   const out: string[] = []

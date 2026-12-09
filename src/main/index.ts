@@ -43,7 +43,6 @@ import { windowControls } from '../shared/window'
 if (process.env.NOBI_USER_DATA) app.setPath('userData', process.env.NOBI_USER_DATA)
 else migrateUserData(app.getPath('appData'), app.getPath('userData'))
 
-// Test runs stay off screen and never take focus; NOBI_E2E_SHOW=1 shows them for debugging.
 const hidden = process.env.NOBI_E2E === '1' && process.env.NOBI_E2E_SHOW !== '1'
 if (hidden && process.platform === 'darwin') app.setActivationPolicy('accessory')
 
@@ -60,7 +59,6 @@ protocol.registerSchemesAsPrivileged([
   }
 ])
 
-// The build copies Excalidraw's fonts next to the renderer; the dev server has no such folder.
 const EXCALIDRAW_FONTS = process.env.ELECTRON_RENDERER_URL
   ? join(__dirname, '../../node_modules/@excalidraw/excalidraw/dist/prod/fonts')
   : join(__dirname, '../renderer/excalidraw/fonts')
@@ -108,7 +106,6 @@ const mcp = new McpService({
   version: app.getVersion()
 })
 
-/** Saved bounds, unless the display they were on is gone. */
 function restoredBounds(): Partial<Rectangle> {
   const saved = ctx.settings.get().windowBounds
   if (!saved) return { width: 1280, height: 820 }
@@ -164,7 +161,6 @@ function createWindow(): void {
     }
   })
 
-  // Give the renderer a moment to write pending edits before the window goes away.
   // Cancelling the close also cancels an app quit, so the quit is re-issued afterwards.
   let flushed = false
   let closing = false
@@ -174,7 +170,6 @@ function createWindow(): void {
     if (closing) return
     closing = true
     if (ctx.imports.running) {
-      // An import being added finishes first; one still reading can be discarded.
       const ask = ctx.imports.cancellable ? discardImport(win, quitting) : Promise.resolve(true)
       void ask.then(async (discard) => {
         closing = false
@@ -220,7 +215,6 @@ function createWindow(): void {
   else void win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-/** Asks before closing while an import runs; true discards it. */
 async function discardImport(win: BrowserWindow, quitting: boolean): Promise<boolean> {
   const verb = quitting ? 'Quit' : 'Close'
   const { response } = await dialog.showMessageBox(win, {
@@ -234,7 +228,6 @@ async function discardImport(win: BrowserWindow, quitting: boolean): Promise<boo
   return response === 1
 }
 
-/** Asks before closing over edits the renderer could not save; they are still on screen. */
 async function closeAnyway(win: BrowserWindow, quitting: boolean): Promise<boolean> {
   const verb = quitting ? 'Quit' : 'Close'
   const { response } = await dialog.showMessageBox(win, {

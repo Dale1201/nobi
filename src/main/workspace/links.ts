@@ -14,14 +14,12 @@ import type { PageRecord, WorkspaceCore } from './core'
 import { exists } from './fs-utils'
 import type { PageHistory } from './page-history'
 
-/** Moves page files and keeps every link to them pointing at the right place. */
 export class LinkRewriter {
   constructor(
     private readonly core: WorkspaceCore,
     private readonly history: PageHistory
   ) {}
 
-  /** Stores the exact title in frontmatter only when the filename cannot carry it. */
   async syncTitleField(r: PageRecord): Promise<void> {
     const disk = await this.core.readCurrent(r)
     const { meta, blocks } = parsePage(disk)
@@ -30,7 +28,6 @@ export class LinkRewriter {
     await this.history.rewrite(r, disk, serializePage({ ...meta, id: r.id, title }, blocks))
   }
 
-  /** Moves a page file (and its child folder) to `dir/stem.md`, then fixes links everywhere. */
   async relocate(r: PageRecord, dir: string, stem: string): Promise<void> {
     const core = this.core
     const oldPath = r.path
@@ -76,7 +73,6 @@ export class LinkRewriter {
     }
   }
 
-  /** After a restore: the restored pages' own links, then links elsewhere to their old paths. */
   async relinkRestored(
     restored: PageRecord[],
     moved: Map<string, string>,
@@ -84,13 +80,11 @@ export class LinkRewriter {
   ): Promise<void> {
     const newToOld = new Map([...moved].map(([o, n]) => [n, o]))
     for (const rec of restored) {
-      // Through ids, so targets renamed while this page was in Trash are still found.
       await this.relink(rec, newToOld.get(rec.path) ?? rec.path, (target) => {
         const id = linkIds[target]
         return moved.get(target) ?? (id ? this.core.pages.get(id)?.path : undefined) ?? target
       })
     }
-    // A page created at an old path since the delete keeps the links that now point to it.
     const byPath = this.core.pathIndex()
     const vacated = new Map([...moved].filter(([oldPath]) => !byPath.has(oldPath)))
     if (vacated.size === 0) return
@@ -98,7 +92,6 @@ export class LinkRewriter {
     await this.rewriteLinks(vacated, tokens, new Set(restored.map((r) => r.id)))
   }
 
-  /** Rewrites every link in `rec`, written relative to `oldFile`, to point at `destOf(target)`. */
   private async relink(
     rec: PageRecord,
     oldFile: string,

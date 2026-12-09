@@ -51,7 +51,6 @@ function LinkForm(props: {
 }): React.JSX.Element {
   const Components = useComponentsContext()!
   const dict = useDictionary()
-  // Callers key the form by url and text, so fresh values remount it instead of syncing state.
   const [url, setUrl] = useState(props.url)
   const [text, setText] = useState(props.text ?? '')
 
@@ -83,7 +82,6 @@ function LinkForm(props: {
   )
 }
 
-// Same visibility rules, Mod+K shortcut and selection highlight as BlockNote's CreateLinkButton.
 export function AppCreateLinkButton(): React.JSX.Element | null {
   const editor = useBlockNoteEditor<
     AppSchema['blockSchema'],
@@ -96,7 +94,6 @@ export function AppCreateLinkButton(): React.JSX.Element | null {
   const portalElement = usePortalElement()
   const formattingToolbar = useExtension(FormattingToolbarExtension)
   const { showSelection } = useExtension(ShowSelectionExtension)
-  // The popover belongs to one selection: moving the selection closes it.
   const [openFor, setOpenFor] = useState<string | null>(null)
   const selectionKey = useRef('')
 

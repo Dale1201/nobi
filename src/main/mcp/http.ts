@@ -20,7 +20,6 @@ function reply(res: ServerResponse, status: number, headers: Record<string, stri
   res.writeHead(status, { 'Content-Type': 'text/plain', ...headers }).end()
 }
 
-/** Serves MCP over Streamable HTTP on loopback, to clients holding the token. */
 export class McpHttpServer {
   private server: Server | null = null
   private readonly validHost = localhostHostValidation()
@@ -28,7 +27,6 @@ export class McpHttpServer {
 
   constructor(private readonly options: { token: () => string; createServer: () => McpServer }) {}
 
-  /** Resolves with the port it listens on, which is chosen by the system for port 0. */
   listen(port: number): Promise<number> {
     const server = createServer((req, res) => {
       this.handle(req, res).catch((err) => {
@@ -64,7 +62,6 @@ export class McpHttpServer {
     if (!authorized(req.headers.authorization, this.options.token())) {
       return reply(res, 401, { 'WWW-Authenticate': 'Bearer' })
     }
-    // Stateless: every request gets its own server and transport.
     const mcp = this.options.createServer()
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined })
     res.on('close', () => {

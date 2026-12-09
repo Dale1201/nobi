@@ -4,7 +4,6 @@ import { selectBlocks, selectedBlockIds } from './blockSelection'
 import type { AppEditor } from './schema'
 import type { TurnIntoId } from './turnInto'
 
-/** The selected blocks, or the blocks the text selection touches. */
 export function targetBlockIds(editor: AppEditor): string[] {
   const selected = selectedBlockIds(editor)
   if (selected.length) return selected
@@ -24,7 +23,6 @@ const TURN_KEYS: Record<string, TurnIntoId> = {
   'Mod-Alt-8': 'code'
 }
 
-/** Ticks to-dos and opens or closes toggles: the selected blocks, or the one with the caret. */
 function toggleBlocks(editor: AppEditor): boolean {
   let handled = false
   for (const id of targetBlockIds(editor)) {
@@ -35,7 +33,6 @@ function toggleBlocks(editor: AppEditor): boolean {
       handled = true
       continue
     }
-    // Its own button, not one of a nested toggle child.
     const button = editor.domElement?.querySelector<HTMLElement>(
       `.bn-block-outer[data-id="${id}"] > .bn-block > .bn-toggle-frame > .bn-toggle-button`
     )

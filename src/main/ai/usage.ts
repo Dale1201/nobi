@@ -21,8 +21,7 @@ const PRICES: Record<string, Price> = {
   'claude-fable-5-1': { input: 10, cacheWrite: 12.5, cacheRead: 0.25, output: 50 }
 }
 
-// An unknown model is priced at the dearest known rates, so the total never reads low.
-const UNKNOWN: Price = PRICES['claude-fable-5-1']
+const DEAREST: Price = Object.values(PRICES).reduce((a, b) => (b.output > a.output ? b : a))
 
 export interface Usage {
   input_tokens: number
@@ -41,7 +40,7 @@ export interface MonthUsage {
 }
 
 export function costOf(model: string, usage: Usage): number {
-  const price = PRICES[model] ?? UNKNOWN
+  const price = PRICES[model] ?? DEAREST
   const tokens =
     usage.input_tokens * price.input +
     (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
@@ -63,7 +62,6 @@ const EMPTY: MonthUsage = {
   dollars: 0
 }
 
-/** Token counts and dollars per month, kept on this Mac. */
 export class UsageLedger {
   private months: Record<string, MonthUsage> | null = null
 

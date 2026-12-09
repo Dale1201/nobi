@@ -76,5 +76,23 @@ export default defineConfig(
       ]
     }
   },
+  {
+    files: ['src/shared/**/*.ts'],
+    ignores: ['src/shared/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['electron', 'fs', 'path', 'os', 'crypto', 'url', 'util', 'zlib'],
+          patterns: [
+            {
+              group: ['node:*'],
+              message: 'src/shared also runs in the renderer, which has no Node.'
+            }
+          ]
+        }
+      ]
+    }
+  },
   eslintConfigPrettier
 )

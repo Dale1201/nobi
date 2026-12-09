@@ -7,20 +7,15 @@ import { findMatches, type Match } from './matches'
 export interface FindState {
   query: string
   matches: Match[]
-  /** Index into `matches`, or -1 when there are none. */
   current: number
 }
 
 type FindMeta =
-  | { type: 'query'; query: string }
-  | { type: 'step'; by: 1 | -1 }
-  /** After a replace: the next match at or after `at` becomes current. */
-  | { type: 'after'; at: number }
+  { type: 'query'; query: string } | { type: 'step'; by: 1 | -1 } | { type: 'after'; at: number }
 
 const key = new PluginKey<FindState>('nbFind')
 const EMPTY: FindState = { query: '', matches: [], current: -1 }
 
-/** The first match starting at or after `pos`, wrapping to the first. */
 function indexFrom(matches: Match[], pos: number): number {
   if (matches.length === 0) return -1
   const i = matches.findIndex((m) => m.from >= pos)
@@ -103,14 +98,12 @@ function replaceRange(tr: Transaction, match: Match, text: string): Transaction 
   return text === '' ? tr.delete(match.from, match.to) : tr.insertText(text, match.from, match.to)
 }
 
-/** Opens collapsed toggles around the current match, then scrolls it to the middle. */
 export function revealCurrent(view: EditorView): void {
   const { matches, current } = findState(view.state)
   const match = matches[current]
   if (!match) return
   const $pos = view.state.doc.resolve(match.from)
   let opened = false
-  // The block holding the match shows its own text whether open or not.
   for (let d = $pos.depth - 2; d > 0; d--) {
     const node = $pos.node(d)
     if (node.type.name !== 'blockContainer') continue

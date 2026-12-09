@@ -23,7 +23,6 @@ async function staging(): Promise<string> {
   return dir
 }
 
-/** Answers every download with a tiny PNG, recording the addresses asked for. */
 function fakeFetch(asked: string[] = [], ok = true): typeof fetch {
   return (async (url: string) => {
     asked.push(url)
@@ -89,7 +88,6 @@ describe('runImport on the fixture export', () => {
       'Untitled draft',
       'A Brief History of Time'
     ])
-    // Page ids are random; the Notion ids they replace are not.
     const stable = new Map(
       manifest.pages.map((p) => [pageLinkHref(p.id), `notion://${p.notionId}`])
     )
@@ -282,7 +280,6 @@ describe('runImport', () => {
 
   it('reports a file it cannot stage and keeps the rest of the import', async () => {
     const dir = await staging()
-    // A directory where the staged copy should go makes the copy fail.
     await mkdir(join(dir, 'files', '1.png'), { recursive: true })
     const zip = await writeZip(join(dir, 'e.zip'), {
       [`S/A ${id(1)}.html`]: notionPage(

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useAi } from './aiStore'
 
-/** Pasting and checking a key, or showing the one that is saved. */
 export function KeyField({
   autoFocus,
   onSaved

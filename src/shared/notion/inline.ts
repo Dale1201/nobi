@@ -5,7 +5,6 @@ import { colorFromClasses, notionColor } from './colors'
 import { attr, classes, hasClass, isElement, textOf } from './hast'
 import type { MapContext } from './types'
 
-/** Rich text in Notion's export HTML, as Nobi inline content. */
 export function mapInline(nodes: ElementContent[], ctx: MapContext): Inline[] {
   const out: Inline[] = []
   walk(nodes, {}, out, ctx)
@@ -46,7 +45,6 @@ function element(el: Element, styles: Styles, out: Inline[], ctx: MapContext): v
     case 'a':
       return link(el, styles, out, ctx)
     case 'img': {
-      // Custom emoji and inline icons keep their alt text; an image without it is reported.
       const alt = attr(el, 'alt')
       if (alt) return pushText(out, alt, styles)
       ctx.issue('skipped', 'Inline image')

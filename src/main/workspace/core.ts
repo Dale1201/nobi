@@ -36,20 +36,13 @@ export interface PageRecord {
 
 export type WorkspaceEvent = { type: 'tree' } | { type: 'page'; id: string; revision: number }
 
-/** The page maps every part of a workspace shares; only used from inside `Workspace.run`. */
 export class WorkspaceCore {
   pages = new Map<string, PageRecord>()
-  /** Last known path of every id ever seen, so links to trashed pages still serialize. */
   readonly knownPaths = new Map<string, string>()
-  /** Last text read or written for each page path; lets renames skip pages that cannot link. */
   texts = new Map<string, string>()
-  /** `mtime:size` of each page file when last read, so rescans skip unchanged files. */
   stats = new Map<string, string>()
-  /** Bumped when content changes other than through `writePage`, so stale editors are refused. */
   readonly revisions = new Map<string, number>()
-  /** Pages whose current text the app wrote this session. */
   readonly owned = new Set<string>()
-  /** Page files this session created for folders that had none; removed again if the folder goes away untouched. */
   readonly stubs = new Map<string, string>()
   readonly lastSnapshot = new Map<string, number>()
   readonly listeners = new Set<(event: WorkspaceEvent) => void>()
@@ -72,7 +65,6 @@ export class WorkspaceCore {
     return join(this.root, ...path.split('/'))
   }
 
-  /** Reads a page file, treating text the app has not seen as an external change. */
   async readCurrent(r: PageRecord): Promise<string> {
     const text = await readFile(this.abs(r.path), 'utf8')
     const known = this.texts.get(r.path)
@@ -86,7 +78,6 @@ export class WorkspaceCore {
     this.remember(path, text)
   }
 
-  /** The `texts` cache changed: the recorded file stat no longer describes it. */
   remember(path: string, text: string): void {
     this.texts.set(path, text)
     this.stats.delete(path)
@@ -105,15 +96,11 @@ export class WorkspaceCore {
     this.indexBlocks(r, text, parsePage(text).blocks)
   }
 
-  /** Indexes a page from blocks already parsed out of its file text. */
   indexBlocks(r: PageRecord, text: string, fileBlocks: Block[]): void {
     this.index.set(r.id, r.title, blocksText(fileBlocks))
     this.links.note(r.path, text, fileBlocks)
   }
 
-  // ---------- tree ----------
-
-  /** Every parent's children in sidebar order, built in one pass. */
   groupChildren(): Map<string | null, PageRecord[]> {
     const groups = new Map<string | null, PageRecord[]>()
     for (const r of this.pages.values()) {
@@ -162,8 +149,6 @@ export class WorkspaceCore {
     })
   }
 
-  // ---------- ordering ----------
-
   insertOrder(parentId: string | null, id: string, index?: number): void {
     const key = parentId ?? ROOT_ORDER_KEY
     const current = this.childrenOf(parentId)
@@ -180,9 +165,6 @@ export class WorkspaceCore {
     if (list) this.state.order[key] = list.filter((x) => x !== id)
   }
 
-  // ---------- href translation between disk and editor ----------
-
-  /** A page as the editor sees it, with links resolved against the file at `path`. */
   toDoc(path: string, text: string, linkIds: Record<string, string> = {}): PageDoc {
     const { meta, blocks, frontmatterError } = parsePage(text)
     const byPath = this.pathIndex()
@@ -200,7 +182,6 @@ export class WorkspaceCore {
     }
   }
 
-  /** The id of every page the file at `path` links to, by the workspace path it links with. */
   linkIds(path: string, text: string, byPath: Map<string, string>): Record<string, string> {
     const links: Record<string, string> = {}
     const { meta, blocks } = parsePage(text)
@@ -230,7 +211,6 @@ export class WorkspaceCore {
     return id ? pageLinkHref(id) : '/' + encodeHref(target)
   }
 
-  /** Blocks as written to `pagePath`: page links become relative and mentions carry current titles. */
   toFileBlocks(pagePath: string, blocks: Block[]): Block[] {
     const titled = refreshMentionTitles(blocks, (href) => {
       const id = pageIdFromHref(href)
@@ -263,7 +243,6 @@ export class WorkspaceCore {
   }
 }
 
-/** Image icons are kept as workspace paths so they survive the page moving. */
 export function iconToInternal(pagePath: string, icon: string | undefined): string | undefined {
   if (!icon || !icon.includes('/') || isExternalHref(icon)) return icon
   return '/' + encodeHref(resolveHref(pagePath, icon))

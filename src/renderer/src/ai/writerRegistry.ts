@@ -1,27 +1,23 @@
-import type { BlockNoteEditor } from '@blocknote/core'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyEditor = BlockNoteEditor<any, any, any>
+import type { AppEditor } from '../editor/schema'
 
 interface WriterControls {
   open: () => void
   close: () => void
 }
 
-const writers = new WeakMap<AnyEditor, WriterControls>()
+const writers = new WeakMap<AppEditor, WriterControls>()
 
-/** Lets toolbar buttons, keys and slash items reach the Writer of the editor they belong to. */
-export function registerWriter(editor: AnyEditor, controls: WriterControls): () => void {
+export function registerWriter(editor: AppEditor, controls: WriterControls): () => void {
   writers.set(editor, controls)
   return () => {
     if (writers.get(editor) === controls) writers.delete(editor)
   }
 }
 
-export function openWriter(editor: AnyEditor): void {
+export function openWriter(editor: AppEditor): void {
   writers.get(editor)?.open()
 }
 
-export function closeWriter(editor: AnyEditor): void {
+export function closeWriter(editor: AppEditor): void {
   writers.get(editor)?.close()
 }
