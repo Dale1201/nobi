@@ -1,4 +1,4 @@
-import { utimes, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from './fixtures'
 import { editor, newPage, openFile, placeCaret, pressInEditor, waitForFile } from './helpers'
@@ -140,14 +140,10 @@ test('links come alive when the page they point to is added outside the app', as
   await expect(page.getByRole('heading', { level: 1, name: 'Target' })).toBeVisible()
 })
 
-test('links to a page written just before launch work on the page opened first', async ({ nb }) => {
-  const home = join(nb.workspace, 'Home.md')
-  await writeFile(home, LINKS)
-  const settled = new Date(Date.now() - 60_000)
-  await utimes(home, settled, settled)
-  // Written moments before launch, so the app waits for it to settle before adding it.
-  await writeFile(join(nb.workspace, 'Target.md'), 't\n')
-  const page = await nb.relaunch()
+test('links to a page written just before launch work on the page opened first', async ({
+  nbWith
+}) => {
+  const { page } = await nbWith({ files: { 'Home.md': LINKS }, fresh: { 'Target.md': 't\n' } })
   await page.getByTestId('sidebar-row-Home').click()
   await expect(page.locator(`${editor} .nb-mention`)).toHaveCount(1)
   await expect(page.getByTestId('sidebar-row-Target')).toBeVisible()

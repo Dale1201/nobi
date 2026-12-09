@@ -4,6 +4,7 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import type { IpcProbe } from '../src/main/ipc'
 import { SAVE_DELAY_MS } from '../src/shared/editor'
 import { expect, type AppFixture, type Seed } from './fixtures'
+import { CLIPBOARD_ROLES, checkMenuRole, tagged } from './guards'
 
 export const editor = '.bn-editor'
 
@@ -56,20 +57,24 @@ export async function openFile(
 
 /** Clicks an application menu item by label, hidden ones included, as its accelerator would. */
 export async function menu(app: ElectronApplication, label: string): Promise<void> {
-  const found = await app.evaluate(({ Menu }, label) => {
-    const walk = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
-      for (const item of items) {
-        if (item.label === label) return item
-        const inner = item.submenu && walk(item.submenu.items)
-        if (inner) return inner
+  const found = await app.evaluate(
+    ({ Menu }, { label, blocked }) => {
+      const walk = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
+        for (const item of items) {
+          if (item.label === label) return item
+          const inner = item.submenu && walk(item.submenu.items)
+          if (inner) return inner
+        }
+        return undefined
       }
-      return undefined
-    }
-    const item = walk(Menu.getApplicationMenu()?.items ?? [])
-    item?.click()
-    return Boolean(item)
-  }, label)
-  expect(found, `menu item ${label}`).toBe(true)
+      const item = walk(Menu.getApplicationMenu()?.items ?? [])
+      if (item && !blocked.includes(item.role?.toLowerCase() ?? '')) item.click()
+      return item ? { role: item.role } : undefined
+    },
+    { label, blocked: tagged() ? [] : CLIPBOARD_ROLES }
+  )
+  expect(found, `menu item ${label}`).toBeTruthy()
+  checkMenuRole(label, found?.role)
 }
 
 /** Every application menu item's accelerator, by label. */
@@ -190,6 +195,7 @@ export async function traceIpc(
 export async function afterPendingSaves(page: Page): Promise<void> {
   await page.evaluate(
     (delay) =>
+      // eslint-disable-next-line no-restricted-syntax -- outlasts the save debounce, then IPC order is the signal
       new Promise((resolve) => setTimeout(resolve, delay)).then(() =>
         window.api.invoke('workspace:current', undefined)
       ),
@@ -255,6 +261,7 @@ export async function placeCaret(target: Locator, clickCount = 1): Promise<void>
   // Focusing the editor makes ProseMirror put its caret back 20ms later, undoing a click or key
   // made sooner; waiting 20ms outlasts it, for a focus just before (a dialog closing) and this one.
   const focusSettled = (): Promise<unknown> =>
+    // eslint-disable-next-line no-restricted-syntax -- outlasts ProseMirror's own 20ms focus timer
     target.page().evaluate(() => new Promise((r) => setTimeout(r, 20)))
   await focusSettled()
   await target.click({ clickCount })

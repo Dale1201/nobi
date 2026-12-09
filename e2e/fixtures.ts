@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { FakeAnthropic, GOOD_KEY } from './fakeAnthropic'
+import { closeGuarded, guard } from './guards'
 import { launchElectron, running } from './launch'
 
 export interface AppFixture {
@@ -10,7 +11,6 @@ export interface AppFixture {
   page: Page
   workspace: string
   userData: string
-  /** Only for testing what survives a restart; seed files with `nbWith` instead of writing them and relaunching. */
   relaunch: () => Promise<Page>
 }
 
@@ -30,6 +30,7 @@ export async function launch(
   })
   const page = await app.firstWindow()
   await page.waitForLoadState('domcontentloaded')
+  await guard(app, page)
   return { app, page }
 }
 
@@ -39,6 +40,8 @@ type TempDir = (name: string) => Promise<string>
 export interface Seed {
   /** Workspace files by relative path, there before the app first scans the folder. */
   files?: Record<string, string | Buffer>
+  /** Files written just before launch, which the app holds back until they settle. */
+  fresh?: Record<string, string>
   /** Saves the fake Anthropic's good key, as Settings would. */
   aiKey?: boolean
 }
@@ -47,7 +50,7 @@ export interface Seed {
 async function seed(
   workspace: string,
   userData: string,
-  { files = {}, aiKey }: Seed
+  { files = {}, fresh = {}, aiKey }: Seed
 ): Promise<void> {
   const past = new Date(Date.now() - 60_000)
   for (const [rel, body] of Object.entries(files)) {
@@ -55,6 +58,11 @@ async function seed(
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, body)
     await utimes(path, past, past)
+  }
+  for (const [rel, body] of Object.entries(fresh)) {
+    const path = join(workspace, rel)
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, body)
   }
   if (aiKey) {
     const encrypted = Buffer.from(`e2e:${GOOD_KEY}`).toString('base64')
@@ -81,7 +89,7 @@ export const test = base.extend<Fixtures>({
     async ({ tmp }, use) => {
       void tmp
       await use()
-      await Promise.all([...running].map((app) => app.close()))
+      await Promise.all([...running].map(closeGuarded))
     },
     { auto: true }
   ],
@@ -119,7 +127,7 @@ export const test = base.extend<Fixtures>({
         workspace,
         userData,
         relaunch: async () => {
-          await app.close()
+          await closeGuarded(app)
           ;({ app, page } = await launch(userData, anthropic.url))
           return page
         }
@@ -128,7 +136,7 @@ export const test = base.extend<Fixtures>({
       return fixture
     })
     // Before the fake API it talks to goes away.
-    await Promise.all(apps.map(({ app }) => app.close()))
+    await Promise.all(apps.map(({ app }) => closeGuarded(app)))
   },
   nb: async ({ nbWith }, use) => {
     await use(await nbWith({}))
