@@ -190,6 +190,7 @@ export async function traceIpc(
 export async function afterPendingSaves(page: Page): Promise<void> {
   await page.evaluate(
     (delay) =>
+      // eslint-disable-next-line no-restricted-syntax -- outlasts the save debounce, then IPC order is the signal
       new Promise((resolve) => setTimeout(resolve, delay)).then(() =>
         window.api.invoke('workspace:current', undefined)
       ),
@@ -255,6 +256,7 @@ export async function placeCaret(target: Locator, clickCount = 1): Promise<void>
   // Focusing the editor makes ProseMirror put its caret back 20ms later, undoing a click or key
   // made sooner; waiting 20ms outlasts it, for a focus just before (a dialog closing) and this one.
   const focusSettled = (): Promise<unknown> =>
+    // eslint-disable-next-line no-restricted-syntax -- outlasts ProseMirror's own 20ms focus timer
     target.page().evaluate(() => new Promise((r) => setTimeout(r, 20)))
   await focusSettled()
   await target.click({ clickCount })

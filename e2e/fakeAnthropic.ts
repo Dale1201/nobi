@@ -54,6 +54,7 @@ function pieces(text: string, count: number): string[] {
   return out.length ? out : ['']
 }
 
+// eslint-disable-next-line no-restricted-syntax -- paces the fake stream like the real API; no test waits on it
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /** A local stand-in for api.anthropic.com that speaks the real streaming protocol. */

@@ -38,6 +38,8 @@ type TempDir = (name: string) => Promise<string>
 export interface Seed {
   /** Workspace files by relative path, there before the app first scans the folder. */
   files?: Record<string, string | Buffer>
+  /** Files written just before launch, which the app holds back until they settle. */
+  fresh?: Record<string, string>
   /** Saves the fake Anthropic's good key, as Settings would. */
   aiKey?: boolean
 }
@@ -46,7 +48,7 @@ export interface Seed {
 async function seed(
   workspace: string,
   userData: string,
-  { files = {}, aiKey }: Seed
+  { files = {}, fresh = {}, aiKey }: Seed
 ): Promise<void> {
   const past = new Date(Date.now() - 60_000)
   for (const [rel, body] of Object.entries(files)) {
@@ -54,6 +56,11 @@ async function seed(
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, body)
     await utimes(path, past, past)
+  }
+  for (const [rel, body] of Object.entries(fresh)) {
+    const path = join(workspace, rel)
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, body)
   }
   if (aiKey) {
     const encrypted = Buffer.from(`e2e:${GOOD_KEY}`).toString('base64')
