@@ -28,6 +28,7 @@ class DrawingErrorBoundary extends Component<
       <DrawingFrame
         error={`Couldn't open the drawing editor: ${errorReason(this.state.error)}`}
         onDone={() => this.props.session.close()}
+        onDelete={() => this.props.session.remove()}
       />
     )
   }
