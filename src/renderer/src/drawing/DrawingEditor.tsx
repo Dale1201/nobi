@@ -36,10 +36,16 @@ async function loadScene(url: string): Promise<Loaded> {
   }
 }
 
+const FLOATING_SIDEBAR = '.excalidraw .sidebar:not(.sidebar--docked)'
+// Excalidraw's toolbar tools are radio and checkbox inputs, and Escape there should still close.
+const TYPING =
+  'textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"])'
+
 /** True when Escape has nothing in Excalidraw to cancel, so it can close the drawing. */
 function idle(state: AppState, target: EventTarget | null): boolean {
-  if (target instanceof HTMLElement && target.closest('input, textarea, [contenteditable]'))
-    return false
+  if (target instanceof HTMLElement && target.closest(TYPING)) return false
+  // Excalidraw keeps some confirmations out of appState; their dialog handles its own Escape.
+  if (document.querySelector('.excalidraw-modal-container .Modal')) return false
   // Only what Excalidraw's own Escape ends; it keeps a selection, so that must not hold Escape back.
   return (
     !state.editingTextElement &&
@@ -148,6 +154,13 @@ export default function DrawingEditor({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const draw = excalidraw.current
+      // Excalidraw's Escape doesn't reach a floating sidebar, so it is closed here first.
+      if (e.key === 'Escape' && draw && document.querySelector(FLOATING_SIDEBAR)) {
+        e.preventDefault()
+        e.stopPropagation()
+        draw.updateScene({ appState: { openSidebar: null } })
+        return
+      }
       const close =
         (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) ||
         (e.key === 'Escape' && !e.isComposing && draw && idle(draw.getAppState(), e.target))
