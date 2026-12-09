@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:e2e": "electron-vite build && playwright test",
     "test:packaged": "pnpm build:unpack && playwright test --config=e2e-packaged/playwright.config.ts",
+    "verify": "bash scripts/verify.sh",
     "screenshots": "electron-vite build && playwright test --config=scripts/screenshots.config.ts"
   },
   "dependencies": {
@@ -92,7 +93,7 @@
   "productName": "Nobi",
   "license": "GPL-3.0-or-later",
   "engines": {
-    "node": ">=22.22"
+    "node": ">=24 <25"
   },
   "packageManager": "pnpm@10.34.7"
 }
