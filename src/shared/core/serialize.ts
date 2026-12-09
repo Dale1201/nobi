@@ -13,7 +13,6 @@ import { decodeHref } from './paths'
 import { stringifyMarkdown, stringifyPhrasing } from './processor'
 
 export interface SerializeOptions {
-  /** The title to show for a link to a page, when the href alone doesn't name it. */
   pageTitle?: (href: string) => string | undefined
 }
 
@@ -207,7 +206,6 @@ function blockToFlow(block: Block, opts: SerializeOptions): RootContent[] {
       return [node, ...childrenContainer(block.children, opts)]
     }
     case 'drawing':
-      // A drawing that was never saved has no file to point at.
       if (!block.props.url) return blocksToFlow(block.children, opts)
       return [
         { type: 'paragraph', children: [{ type: 'image', url: block.props.url, alt: null }] },

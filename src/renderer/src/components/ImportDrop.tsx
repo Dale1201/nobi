@@ -7,7 +7,6 @@ const api = window.api
 
 interface Pending {
   paths: string[]
-  /** Dropped into the editor, where a zip is otherwise attached as a file. */
   files: File[] | null
 }
 
@@ -19,7 +18,6 @@ const notionName = (file: File): boolean => /export/i.test(file.name)
 const hasZip = (e: DragEvent): boolean =>
   [...(e.dataTransfer?.items ?? [])].some((i) => i.kind === 'file' && /zip/.test(i.type))
 
-/** Zips dropped on the window start a Notion import once their contents look like one. */
 export function ImportDrop(): React.JSX.Element | null {
   const [pending, setPending] = useState<Pending | null>(null)
 
@@ -33,7 +31,6 @@ export function ImportDrop(): React.JSX.Element | null {
       const files = [...(e.dataTransfer?.files ?? [])]
       if (files.length === 0 || !files.every(isZip)) return
       const editor = inEditor(e.target)
-      // Other zips dropped into a page are attached as before.
       if (editor && !files.every(notionName)) return
       e.preventDefault()
       e.stopPropagation()

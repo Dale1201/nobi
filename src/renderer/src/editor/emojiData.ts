@@ -67,7 +67,6 @@ export function toEmojiData(
   const skinTones = {} as SkinTones
   for (const tone of messages.skinTones) skinTones[tone.key] = capitalize(tone.message)
 
-  // "component" (skin tone and hair swatches) is not a pickable category.
   const categories = messages.groups
     .filter((g) => g.key !== 'component')
     .map((g) => ({ index: g.order, label: capitalize(g.message) }))
@@ -104,7 +103,6 @@ export function toEmojiData(
 }
 
 // Must be a stable module-level reference: frimousse caches results per resolver function.
-// Dynamic imports keep the ~800 KB dataset out of the main chunk; Vite bundles it as a local asset.
 export const resolveLocalEmojiData: EmojiDataResolver = async (
   _locale,
   { emojiVersion, signal }

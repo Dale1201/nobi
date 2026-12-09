@@ -45,7 +45,6 @@ export type { WorkspaceEvent } from './core'
 
 export interface WorkspaceOptions {
   now?: () => Date
-  /** How long a file must go unmodified before the app adds an id line to it. */
   settleMs?: number
 }
 
@@ -83,7 +82,6 @@ export class Workspace {
   }
 
   static async open(root: string, options: WorkspaceOptions = {}): Promise<Workspace> {
-    // Never recreate a missing folder: it may be on an unmounted drive or have been moved.
     const info = await stat(root).catch(() => null)
     if (!info?.isDirectory()) throw new Error(`Folder not found: ${root}`)
     await migrateAppDir(root)
@@ -94,7 +92,6 @@ export class Workspace {
     return ws
   }
 
-  /** Stops background work; the workspace is not used after this. */
   close(): void {
     this.external.close()
     this.core.listeners.clear()
@@ -105,14 +102,12 @@ export class Workspace {
     return () => this.core.listeners.delete(listener)
   }
 
-  /** Runs mutations one at a time so autosaves never interleave with renames. */
   private run<T>(task: () => Promise<T>): Promise<T> {
     const next = this.queue.then(task, task)
     this.queue = next.catch(() => {})
     return next
   }
 
-  /** Indexes every page's text for search in the background; searches wait for it. */
   indexContent(): Promise<void> {
     this.indexing = this.indexAll()
     return this.indexing
@@ -128,7 +123,6 @@ export class Workspace {
     }
   }
 
-  /** Prunes old history and purges expired trash; runs in the background after opening. */
   async maintain(): Promise<void> {
     await this.history.store.prune()
     await this.run(async () => {
@@ -140,8 +134,6 @@ export class Workspace {
   reconcile(changes: FileChange[]): Promise<void> {
     return this.run(() => this.external.reconcile(changes))
   }
-
-  // ---------- queries ----------
 
   tree(): PageNode[] {
     const groups = this.core.groupChildren()
@@ -165,7 +157,6 @@ export class Workspace {
     return this.core.index.search(query).filter((hit) => this.core.pages.has(hit.id))
   }
 
-  /** Pages that link to `id`, by title; a parent's sub-page block alone does not count. */
   async backlinks(id: string): Promise<string[]> {
     await this.indexing
     const core = this.core
@@ -184,9 +175,6 @@ export class Workspace {
       .map((r) => r.id)
   }
 
-  // ---------- reading and writing ----------
-
-  /** Queued like writes, so a page never loads content that a pending save is replacing. */
   readPage(id: string): Promise<PageDoc> {
     return this.run(async () => {
       const r = this.core.record(id)
@@ -200,10 +188,6 @@ export class Workspace {
     })
   }
 
-  /**
-   * Saves the editor's blocks. Refused when the page changed underneath the editor since it
-   * loaded `revision`, unless `force` (the user chose to keep their version).
-   */
   writePage(
     id: string,
     blocks: Block[],
@@ -228,7 +212,6 @@ export class Workspace {
     })
   }
 
-  /** A page with a version that changes whenever its file does, for writers other than the editor. */
   readVersioned(id: string): Promise<{ doc: PageDoc; version: string }> {
     return this.run(async () => {
       const r = this.core.record(id)
@@ -239,11 +222,6 @@ export class Workspace {
     })
   }
 
-  /**
-   * Changes a page's blocks for a writer other than the editor, such as Claude: the text it
-   * replaces goes to history, and open editors reload or show a conflict. Refused when the file
-   * no longer has `version`.
-   */
   writeOutside(
     id: string,
     edit: (blocks: Block[]) => Block[],
@@ -290,8 +268,6 @@ export class Workspace {
     })
   }
 
-  // ---------- history ----------
-
   checkpoint(id?: string): Promise<void> {
     return this.run(() => this.history.checkpoint(id))
   }
@@ -308,12 +284,6 @@ export class Workspace {
     return this.run(() => this.history.restore(id, version))
   }
 
-  // ---------- structure changes ----------
-
-  /**
-   * New pages start with an empty title (shown as an "Untitled" placeholder), like Notion.
-   * `link` adds a link to the new page at the end of its parent.
-   */
   createPage(
     parentId: string | null,
     index?: number,
@@ -343,7 +313,6 @@ export class Workspace {
     })
   }
 
-  /** Copies a page and its sub-pages next to it; links inside the copy point to the copies. */
   duplicatePage(id: string): Promise<PageNode> {
     return this.run(async () => {
       const core = this.core
@@ -462,7 +431,6 @@ export class Workspace {
     })
   }
 
-  /** Changes a page's blocks for the app; open editors reload it. `edit` returns null for no change. */
   private async editBlocks(id: string, edit: (blocks: Block[]) => Block[] | null): Promise<void> {
     const core = this.core
     const r = core.record(id)
@@ -477,12 +445,9 @@ export class Workspace {
     core.emit({ type: 'page', id, revision })
   }
 
-  /** Queued, so a rename or move still in flight lands first. */
   pageFile(id: string): Promise<string> {
     return this.run(async () => this.core.abs(this.core.record(id).path))
   }
-
-  // ---------- trash ----------
 
   trashPage(id: string): Promise<void> {
     return this.run(() => this.trash.trash(id))
@@ -513,9 +478,6 @@ export class Workspace {
     })
   }
 
-  // ---------- import ----------
-
-  /** Pages imported from Notion, by the Notion id in their frontmatter. */
   findNotionPages(notionIds: string[]): Record<string, string> {
     const wanted = new Set(notionIds)
     const found: Record<string, string> = {}
@@ -528,7 +490,6 @@ export class Workspace {
     return found
   }
 
-  /** A folder for an import to stage its pages and files in, until it lands or is discarded. */
   createImportStaging(): Promise<string> {
     return this.imports.createStaging()
   }
@@ -537,7 +498,6 @@ export class Workspace {
     return this.imports.discard(staging)
   }
 
-  /** Adds a staged import as a new top-level page, then deletes its staging folder. */
   landImport(manifest: ImportManifest, staging: string): Promise<ImportResult> {
     return this.run(async () => {
       try {
@@ -549,7 +509,6 @@ export class Workspace {
     })
   }
 
-  /** Saves bytes under attachments/ and returns the internal href for them. */
   saveAttachment(name: string, data: Uint8Array): Promise<string> {
     return this.run(async () => {
       const dir = this.core.abs(ATTACHMENTS_DIR)
@@ -564,7 +523,6 @@ export class Workspace {
     })
   }
 
-  /** The text of a drawing file, or null when there is none at that href. */
   async readDrawing(internalHref: string): Promise<string | null> {
     const file = isDrawingHref(internalHref) ? this.resolveAsset(internalHref) : null
     if (!file) return null
@@ -574,7 +532,6 @@ export class Workspace {
     })
   }
 
-  /** Absolute path for an internal `/…` href, refusing anything outside the workspace. */
   resolveAsset(internalHref: string): string | null {
     const rel = joinPath(decodeHref(internalHref))
     if (rel === '' || rel.startsWith(APP_DIR)) return null

@@ -9,7 +9,6 @@ export const STATE_FILE = 'workspace.json'
 
 export interface WorkspaceState {
   version: 1
-  /** Parent page id (or "root") -> ordered child page ids. */
   order: Record<string, string[]>
   favorites: string[]
 }
@@ -38,7 +37,6 @@ export async function saveState(root: string, state: WorkspaceState): Promise<vo
   await writeFileAtomic(join(root, APP_DIR, STATE_FILE), serializeState(state))
 }
 
-/** Renames the folder the app kept under its old name, Nobsidian, unless both exist. */
 export async function migrateAppDir(root: string): Promise<void> {
   await rename(join(root, LEGACY_APP_DIR), join(root, APP_DIR)).catch(
     (err: NodeJS.ErrnoException) => {

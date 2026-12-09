@@ -10,9 +10,7 @@ type KeyedItem = DefaultReactSuggestionItem & { key?: string }
 
 export type SlashItemOptions = {
   createSubPage: () => Promise<string>
-  /** Opens the AI Writer; absent while AI is hidden. */
   askAi?: () => void
-  /** Greys the AI item out while offline. */
   askAiOffline?: boolean
 }
 

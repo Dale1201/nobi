@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { TrashIcon } from '../components/icons'
 
-/** The drawing editor's window: a bar with Delete and Done, then the canvas or an error. */
 export function DrawingFrame({
   error,
   busy,
@@ -17,7 +16,6 @@ export function DrawingFrame({
 }): React.JSX.Element {
   const doneButton = useRef<HTMLButtonElement>(null)
 
-  // Without a canvas nothing else here takes focus, and Escape is the way out.
   useEffect(() => {
     if (!error) return
     doneButton.current?.focus()

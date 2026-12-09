@@ -7,9 +7,7 @@ import type { PageNode } from '../../shared/types'
 import type { Workspace } from '../workspace/workspace'
 
 export interface NotesAccess {
-  /** The open notes folder, or null when none is open. */
   workspace: () => Workspace | null
-  /** Pages were added, renamed, moved or trashed. */
   treeChanged: () => void
 }
 
@@ -70,11 +68,9 @@ function breadcrumb(at: Map<string, Place>, id: string): string {
   return titles.join(' / ')
 }
 
-/** An MCP server whose tools read and change the notes open in the app. */
 export function createNotesServer(access: NotesAccess, version: string): McpServer {
   const server = new McpServer({ name: 'nobi', version }, { instructions: INSTRUCTIONS })
 
-  /** Runs a tool against the open workspace, turning expected failures into tool errors. */
   const withNotes =
     <A>(run: (ws: Workspace, args: A, at: Map<string, Place>) => Promise<CallToolResult>) =>
     async (args: A): Promise<CallToolResult> => {

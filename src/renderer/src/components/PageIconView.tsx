@@ -1,7 +1,6 @@
 import { resolveAssetUrl } from '../lib/assets'
 import { PageIcon } from './icons'
 
-/** Emoji, uploaded image, or the default document glyph. */
 export function PageIconView({
   icon,
   size = 16

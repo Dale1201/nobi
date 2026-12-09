@@ -22,7 +22,6 @@ export interface AppContext {
   window: () => BrowserWindow | null
 }
 
-/** File > Import from Notion works only while a workspace is open. */
 export function updateMenu(ctx: AppContext): void {
   const item = Menu.getApplicationMenu()?.getMenuItemById(IMPORT_MENU_ID)
   if (item) item.enabled = ctx.workspace !== null
@@ -36,7 +35,6 @@ export function snapshot(ws: Workspace): TreeSnapshot {
   return { pages: ws.tree(), favorites: ws.favorites() }
 }
 
-/** Sends the sidebar the page tree after a change it did not make itself. */
 export function treeChanged(ctx: AppContext): void {
   const win = ctx.window()
   if (win && ctx.workspace) send(win.webContents, 'tree:changed', snapshot(ctx.workspace))
@@ -70,7 +68,6 @@ export async function openWorkspace(ctx: AppContext, root: string): Promise<Work
   )
   updateMenu(ctx)
   void ws.indexContent().catch((err) => console.error('Indexing failed', err))
-  // Housekeeping can wait until the window is up.
   ctx.maintainTimer = setTimeout(() => {
     void ws.maintain().catch((err) => console.error('Workspace maintenance failed', err))
   }, 1000)

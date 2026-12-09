@@ -10,7 +10,6 @@ export interface SpellingActions {
   addToDictionary: (word: string) => void
 }
 
-/** The right-click menu: fixes for a misspelled word first, then the edit actions that apply. */
 export function contextMenuTemplate(
   info: ContextMenuInfo,
   spelling: SpellingActions

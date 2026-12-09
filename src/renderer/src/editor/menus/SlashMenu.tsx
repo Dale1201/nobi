@@ -14,7 +14,6 @@ export function SlashMenu({
   const query = useExtensionState(SuggestionMenu, { selector: (s) => s?.query ?? '' })
   const list = useRef<HTMLDivElement>(null)
 
-  // Like Notion: a space after a query with no matches closes the menu.
   useEffect(() => {
     if (loadingState === 'loaded' && items.length === 0 && query.endsWith(' ')) menu.closeMenu()
   }, [items.length, loadingState, query, menu])

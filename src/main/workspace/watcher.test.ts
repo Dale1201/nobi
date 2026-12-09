@@ -20,7 +20,6 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true })
 })
 
-/** Saves like most editors, so the workspace (with no settle delay) never reads a half-written file. */
 const writeOutside = (rel: string, body: string): Promise<void> =>
   writeFileAtomic(join(root, rel), body)
 const text = (t: string): Block => ({
@@ -30,7 +29,6 @@ const text = (t: string): Block => ({
   children: []
 })
 
-/** A workspace wired to a real watcher, recording the events it emits. */
 async function watched(): Promise<{
   ws: Workspace
   events: WorkspaceEvent[]
@@ -75,7 +73,6 @@ describe('watchWorkspace', () => {
     await ws.writePage(id, [text('typed in the app')])
     await ws.renamePage(id, 'Renamed')
     await ws.setFavorite(id, true)
-    // An outside file added afterwards proves earlier events were already processed.
     const marker = next((e) => e.type === 'tree')
     await writeOutside('Marker.md', 'marker\n')
     await marker

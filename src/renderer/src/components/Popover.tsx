@@ -4,14 +4,10 @@ import { createPortal } from 'react-dom'
 export interface PopoverProps {
   anchor: DOMRect
   align?: 'start' | 'end'
-  /** Below the anchor (default), beside it to the right top-aligned, or right and bottom-aligned. */
   side?: 'below' | 'right' | 'right-bottom'
-  /** Clicks inside this element do not count as outside clicks. */
   ignore?: Element | null
-  /** Rendered in place instead of in document.body, so a parent menu counts its clicks as inside. */
   portal?: boolean
   closeOnEscape?: boolean
-  /** Moves focus into the panel when it opens. */
   autoFocus?: boolean
   onClose: () => void
   children: ReactNode
@@ -19,7 +15,6 @@ export interface PopoverProps {
   role?: string
 }
 
-/** Fixed-position floating panel anchored under a rect; closes on outside click and Escape. */
 export function Popover({
   anchor,
   align = 'start',
@@ -36,7 +31,6 @@ export function Popover({
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ top: anchor.bottom + 4, left: anchor.left })
 
-  // Re-placed whenever the content changes size, e.g. a list that loads after opening.
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
     const el = ref.current

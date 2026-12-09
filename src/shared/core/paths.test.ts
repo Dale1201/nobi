@@ -54,7 +54,6 @@ describe('page files', () => {
       props: { markdown: '---\nid: [oops\n---' },
       children: []
     })
-    // Below the id header the app adds when it first sees the file.
     const withId = '---\nid: abc\n---\n\n---\ntitle: [oops\n---\n\nBody\n'
     const again = parsePage(withId)
     expect(again.meta.id).toBe('abc')

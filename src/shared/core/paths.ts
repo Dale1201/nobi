@@ -1,6 +1,3 @@
-// Posix path helpers for workspace-relative paths ("Projects/Plan.md").
-// No node:path so the renderer can use them too.
-
 const FORBIDDEN = new Set([...'/\\:*?"<>|'])
 // macOS allows 255 bytes per name; leave room for " (2)" and ".md".
 const MAX_NAME_BYTES = 200
@@ -47,7 +44,6 @@ export function normalizePath(path: string): string {
   return out.join('/')
 }
 
-/** Folder holding a page's children: "Projects.md" -> "Projects". */
 export function childDirOf(pagePath: string): string {
   return pagePath.replace(/\.md$/i, '')
 }
@@ -72,14 +68,12 @@ export function decodeHref(href: string): string {
   }
 }
 
-/** Workspace-relative target of `href` written inside the file at `fromFile`. */
 export function resolveHref(fromFile: string, href: string): string {
   const decoded = decodeHref(href)
   if (decoded.startsWith('/')) return normalizePath(decoded)
   return joinPath(dirOf(fromFile), decoded)
 }
 
-/** Href from the file at `fromFile` to the workspace path `target`. */
 export function relativeHref(fromFile: string, target: string): string {
   const from = dirOf(fromFile).split('/').filter(Boolean)
   const to = target.split('/').filter(Boolean)

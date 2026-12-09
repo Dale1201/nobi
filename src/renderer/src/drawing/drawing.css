@@ -1,7 +1,6 @@
 .drawing-overlay {
   position: fixed;
   inset: 0;
-  /* Above modals (150), below the toast (200) so save errors show over it. */
   z-index: 160;
   display: flex;
   flex-direction: column;

@@ -3,7 +3,6 @@ import { extname } from 'node:path'
 const TIMEOUT_MS = 20_000
 const MAX_BYTES = 25 * 1024 * 1024
 
-/** An image from the web, with a file name for it; throws when it is not a reasonable image. */
 export async function downloadImage(
   url: string,
   fetchFn: typeof fetch = fetch,
@@ -27,17 +26,17 @@ export async function downloadImage(
     throw new Error('Too large')
   }
   const data = await readCapped(response.body)
-  let name = new URL(url).pathname.split('/').pop() ?? ''
+  const raw = new URL(url).pathname.split('/').pop() ?? ''
+  let name: string
   try {
-    name = decodeURIComponent(name)
+    name = decodeURIComponent(raw)
   } catch {
-    // Keep it encoded.
+    name = raw
   }
   if (!extname(name)) name = `${name || 'image'}.${type.slice(6).split(/[+;]/)[0]}`
   return { name, data }
 }
 
-/** Reads at most MAX_BYTES, whatever content-length says. */
 async function readCapped(body: ReadableStream<Uint8Array> | null): Promise<Uint8Array> {
   if (!body) return new Uint8Array()
   const reader = body.getReader()
@@ -62,7 +61,6 @@ async function readCapped(body: ReadableStream<Uint8Array> | null): Promise<Uint
   return data
 }
 
-/** End-to-end tests serve "web" images from a local server instead of the internet. */
 function testOrigin(url: string): string {
   const origin = process.env.NOBI_E2E === '1' ? process.env.NOBI_E2E_WEB : undefined
   if (!origin) return url

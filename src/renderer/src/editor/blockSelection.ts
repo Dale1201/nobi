@@ -24,7 +24,6 @@ export const blockSelection = createExtension({
         apply: (tr, ids) => {
           const next = tr.getMeta(key) as string[] | undefined
           if (next) return next
-          // Any edit or caret move ends a block selection, as in Notion.
           return ids.length && (tr.docChanged || tr.selectionSet) ? [] : ids
         }
       },

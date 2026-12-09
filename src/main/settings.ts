@@ -39,7 +39,6 @@ export class SettingsStore {
 
   async set(patch: Partial<Settings>): Promise<Settings> {
     this.current = { ...this.current, ...patch }
-    // One write at a time, each of the latest settings: overlapping writes can land out of order.
     const write = this.saving.then(() => this.write())
     this.saving = write.catch(() => {})
     await write

@@ -15,7 +15,6 @@ import type { LinkRewriter } from './links'
 import type { PageHistory } from './page-history'
 import { Trash } from './trash'
 
-/** Moves pages in and out of the Trash, keeping their place, favorites and links. */
 export class PageTrash {
   readonly store: Trash
 
@@ -57,7 +56,6 @@ export class PageTrash {
       links,
       linkAt
     })
-    // While the page is still indexed, so the parent's link resolves to its id.
     if (parent && linkAt) await this.editBlocks(parent.id, (b) => removeSubPageLinks(b, id))
     for (const d of removed) {
       core.stubs.delete(d.path)
@@ -95,13 +93,11 @@ export class PageTrash {
 
   async read(entry: string): Promise<PageDoc> {
     const e = await this.store.get(entry)
-    // An entry whose page file was lost still holds its sub-pages.
     const text = await readFile(e.file, 'utf8').catch(() => '')
     const doc = this.core.toDoc(e.meta.originalPath, text)
     return { ...doc, id: e.meta.id, title: e.meta.title }
   }
 
-  /** Puts a page back where it was, or at the top level if its parent is gone. */
   async restore(entry: string): Promise<string> {
     const core = this.core
     const e = await this.store.get(entry)
@@ -114,7 +110,6 @@ export class PageTrash {
     if (await exists(e.folder)) await rename(e.folder, core.abs(childDirOf(path)))
     await this.store.remove(e)
     await this.external.rescanChanges()
-    // Found by path: if a live page holds the same id, the scan gave this one a new id.
     const r = core.record(core.pathIndex().get(path)!)
     const restored = [r, ...core.descendantsOf(r.id)]
     const moved = new Map<string, string>()
@@ -146,7 +141,6 @@ export class PageTrash {
 
   async delete(entry: string): Promise<void> {
     const e = await this.store.get(entry)
-    // A live page can share an id with a trashed one (a sync tool recreated it); its history stays.
     const ids = (await this.store.pageIds(e)).filter((id) => !this.core.pages.has(id))
     await this.history.store.remove(ids)
     await this.store.remove(e)

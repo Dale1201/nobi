@@ -21,7 +21,6 @@ export type TurnIntoId =
 export interface TurnIntoOption {
   id: TurnIntoId
   label: string
-  /** Notion's Markdown shortcut for the type. */
   hint?: string
   type: string
   props?: Record<string, unknown>
@@ -90,7 +89,6 @@ const TEXT_TYPES = new Set([
   'quote',
   'callout'
 ])
-// Code blocks keep plain text and equations keep LaTeX, so neither has colours or inline content.
 const PLAIN_TYPES = new Set(['codeBlock', 'math'])
 
 export function canTurnInto(block: TurnIntoBlock): boolean {

@@ -21,7 +21,6 @@ const PRICES: Record<string, Price> = {
   'claude-fable-5-1': { input: 10, cacheWrite: 12.5, cacheRead: 0.25, output: 50 }
 }
 
-// An unknown model is priced at the dearest known rates, so the total never reads low.
 const UNKNOWN: Price = PRICES['claude-fable-5-1']
 
 export interface Usage {
@@ -63,7 +62,6 @@ const EMPTY: MonthUsage = {
   dollars: 0
 }
 
-/** Token counts and dollars per month, kept on this Mac. */
 export class UsageLedger {
   private months: Record<string, MonthUsage> | null = null
 

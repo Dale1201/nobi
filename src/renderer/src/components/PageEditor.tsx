@@ -25,25 +25,16 @@ import { registerFlusher, useApp } from '../store'
 const editorLanguage = createLanguageResolver(codeBlockOptions.supportedLanguages)
 const api = window.api
 
-/** `auto`: the typing debounce. `leave`: the page is closing. `force`: the user chose Keep mine. */
 type SaveMode = 'auto' | 'leave' | 'force'
 
 export interface PageEditorHandle {
-  /** Edits not yet on disk: typed, being saved, or held back by a conflict. */
   hasUnsaved(): boolean
-  /** The file revision this editor's content is based on. */
   revision(): number
-  /** Saves what is on screen over the version changed outside the app; false if the save failed. */
   keepMine(): Promise<boolean>
-  /** Moves unsaved edits into the page's history before a reload; false if that failed. */
   discard(): Promise<boolean>
-  /** Saves pending edits now instead of after the typing pause. */
   saveNow(): Promise<void>
-  /** Holds back saves until the user picks a version, as after a conflicting outside edit. */
   markConflicted(): void
-  /** Puts the caret on an empty line at the end of the page. */
   focusEnd(): void
-  /** The page's editor, once it is ready. */
   editor(): AppEditor | null
 }
 
@@ -57,16 +48,13 @@ export function PageEditor({
   ref
 }: {
   tabId: string
-  /** The page's save count when `doc` was read. */
   readAt: number
   doc: PageDoc
   theme: 'light' | 'dark'
-  /** False while the editor's tab is hidden. */
   active: boolean
   onConflict: () => void
   ref?: Ref<PageEditorHandle>
 }): React.JSX.Element {
-  // Edits this page's previous editor could not save; this editor carries on with them.
   const [rescued] = useState(() => useApp.getState().rescued[doc.id])
   const pending = useRef<Block[] | null>(rescued?.blocks ?? null)
   const latest = useRef<Block[] | null>(rescued?.blocks ?? null)
@@ -90,7 +78,6 @@ export function PageEditor({
     async (mode: SaveMode): Promise<void> => {
       if (timer.current) clearTimeout(timer.current)
       timer.current = null
-      // One save at a time, so each is based on the revision the previous one returned.
       while (inFlight.current) await inFlight.current.catch(() => {})
       const blocks = pending.current
       if (!blocks || (conflicted.current && mode === 'auto')) return
@@ -98,7 +85,6 @@ export function PageEditor({
       const write = async (): Promise<void> => {
         failed.current = false
         try {
-          // A page left during a conflict keeps the other version; these edits go to history.
           if (conflicted.current && mode === 'leave') return await keepDraft(blocks)
           const result = await api.invoke('page:write', {
             id: doc.id,
@@ -173,7 +159,6 @@ export function PageEditor({
     []
   )
 
-  /** Another tab saved this page: show its text here, unless edits here would be lost. */
   const showSaved = useCallback(async (): Promise<void> => {
     if (unsaved()) {
       conflicted.current = true
@@ -192,7 +177,6 @@ export function PageEditor({
     )
   }, [doc.id, onConflict, unsaved])
 
-  // A save another tab announced while this page was read is caught up on here.
   const [readAtMount] = useState(readAt)
   useEffect(() => {
     const off = onPageEvent((event) => {

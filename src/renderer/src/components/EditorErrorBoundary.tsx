@@ -9,7 +9,6 @@ interface State {
   error: Error | null
 }
 
-/** Keeps the sidebar and the rest of the app usable when a page cannot be shown in the editor. */
 export class EditorErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
 

@@ -6,7 +6,6 @@ import yauzl, { type Entry, type ZipFile } from 'yauzl'
 import type { ZipKind } from '../../shared/ipc'
 import { ImportError } from './types'
 
-/** A file inside the export, by its path in the zip, wherever it was nested. */
 export interface ExportEntry {
   path: string
   size: number
@@ -19,10 +18,6 @@ export interface ExportArchive {
   close(): void
 }
 
-/**
- * Opens one or more zips as one export: zips inside them (Notion's `Part-N.zip`) are copied to
- * `tempDir` and opened in turn, and every part's files share one tree of paths.
- */
 export async function openExport(
   zips: string[],
   tempDir: string,
@@ -94,7 +89,6 @@ export type ExportKind = ZipKind
 const NOTION_PAGE = /(^|\/)[^/]* [0-9a-f]{32}\.(html|md)$/
 const NOTION_PART = /(^|\/)[^/]*Export[^/]*\.zip$/i
 
-/** What a zip looks like from its file names alone, without extracting anything. */
 export async function peekExport(path: string): Promise<ExportKind> {
   let zip: ZipFile
   try {
@@ -106,7 +100,6 @@ export async function peekExport(path: string): Promise<ExportKind> {
     const names = (await listEntries(zip)).map((e) => e.fileName)
     if (names.some((n) => NOTION_PAGE.test(n) && n.endsWith('.html'))) return 'notion-html'
     if (names.some((n) => NOTION_PAGE.test(n))) return 'notion-markdown'
-    // Large exports are a zip of part zips; their contents are checked when importing.
     if (names.some((n) => NOTION_PART.test(n))) return 'notion-html'
     return 'other'
   } catch {

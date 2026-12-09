@@ -1,4 +1,3 @@
-/** A full-width notice under the top bar: page in Trash, changed outside the app, bad frontmatter. */
 export function Banner({
   tone,
   message,

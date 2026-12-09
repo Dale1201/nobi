@@ -26,15 +26,12 @@ export interface ImportOptions {
   zips: string[]
   staging: string
   onProgress?(progress: ImportProgress): void
-  /** Downloads an external image; tests replace the network. */
   fetch?: typeof fetch
-  /** Checked at every step; an aborted run rejects with an AbortError. */
   signal?: AbortSignal
 }
 
 const NOTION_URL = /^https?:\/\/([\w-]+\.)*(notion\.so|notion\.site|notion\.com)\//i
 
-/** Reads a Notion HTML export and stages its pages and files; nothing in the workspace changes. */
 export async function runImport(options: ImportOptions): Promise<ImportManifest> {
   const startedAt = Date.now()
   const progress = (p: ImportProgress): void => {
@@ -178,7 +175,6 @@ async function convert(
     const page = staged.get(notionId)!
     page.parentId = node.parent ? ids.get(node.parent)! : (groupIds.get(node.group) ?? null)
   }
-  // Pages in the order Notion shows them: parents before children, siblings in link order.
   const ordered: StagedPage[] = [...groupPages]
   const visit = (parent: string | null): void => {
     for (const notionId of order.get(parent) ?? []) {
@@ -198,7 +194,6 @@ async function convert(
   }
 }
 
-/** Notion ids of the sub-pages and database rows a page shows, in order. */
 function subPageLinks(root: Root): string[] {
   const out: string[] = []
   const anchors = findAll(root, (el) => {
@@ -258,10 +253,6 @@ const INLINE_TAGS = new Set([
   'var'
 ])
 
-/**
- * A failed page's text as plain paragraphs, one per block (and per run of loose text between
- * blocks), for a page that cannot be mapped. The header (title and properties) is left out.
- */
 export function plainTextBlocks(html: string): Block[] {
   const root = fromHtml(html)
   const body =
@@ -283,7 +274,6 @@ function hasPageTitle(el: Element): boolean {
   return findAll(el, (child) => hasClass(child, 'page-title')).length > 0
 }
 
-/** A block element with no block children is one paragraph; otherwise its children are read in turn. */
 function collectParagraphs(parent: Root | Element, texts: string[], skip?: Element): void {
   let loose = ''
   const flush = (): void => {
@@ -314,7 +304,6 @@ function addText(texts: string[], raw: string): void {
   if (text) texts.push(text)
 }
 
-/** The fallback's blocks, or none when even the fallback fails; the page's issue is reported either way. */
 function fallbackBlocks(html: string | undefined): Block[] {
   if (html === undefined) return []
   try {
@@ -331,10 +320,8 @@ function messageOf(error: unknown): string {
 interface PendingFile {
   key: string
   name: string
-  /** Its path in the export, or its URL. */
   source: string
   url?: string
-  /** The first page that uses it, for the report. */
   pageId: string
 }
 
@@ -373,12 +360,10 @@ async function stageFiles(
   return out
 }
 
-/** The last segment of a path in the export; the path is already decoded. */
 function exportName(path: string): string {
   return path.split('/').pop() || 'file'
 }
 
-/** The file name in a web address, decoded when it can be. */
 function urlName(url: URL): string {
   return safeDecode(url.pathname.split('/').pop() ?? '') || 'file'
 }

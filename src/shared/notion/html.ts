@@ -8,7 +8,6 @@ import { attr, classes, elements, find, hasClass, isElement, textOf } from './ha
 import { isInlineNode, mapInline } from './inline'
 import type { MapContext, MappedPage, NotionIcon } from './types'
 
-/** One page of Notion's HTML export: title, icon, cover, database properties and blocks. */
 export function mapNotionPage(root: Root, ctx: MapContext): MappedPage {
   const header = find(root, (el) => el.tagName === 'header')
   const body = find(root, (el) => hasClass(el, 'page-body'))
@@ -23,7 +22,6 @@ export function mapNotionPage(root: Root, ctx: MapContext): MappedPage {
   }
 }
 
-/** Blocks of an HTML fragment, such as Notion's `text/html` clipboard copy. */
 export function mapNotionFragment(root: Root, ctx: MapContext): Block[] {
   const body = find(root, (el) => el.tagName === 'body') ?? root
   return mapBlocks(body.children as ElementContent[], ctx)
@@ -58,8 +56,6 @@ function mapProperties(header: Element, ctx: MapContext): MappedPage['properties
     }
   })
 }
-
-// ---------- blocks ----------
 
 export function mapBlocks(nodes: ElementContent[], ctx: MapContext): Block[] {
   const out: Block[] = []
@@ -194,7 +190,6 @@ function mapList(el: Element, ctx: MapContext): Block[] {
     })
 }
 
-/** A list item's own text, then its nested blocks (nested lists or an `indented` div). */
 function splitItem(li: Element, ctx: MapContext): { content: Inline[]; children: Block[] } {
   const own: ElementContent[] = []
   const nested: ElementContent[] = []
@@ -343,7 +338,6 @@ function imageOf(el: Element, ctx: MapContext): Block {
   return image(ctx.file(attr(el, 'src') ?? ''), attr(el, 'alt') ?? '')
 }
 
-/** The `<img>` elements of a paragraph that holds nothing else, or undefined. */
 function paragraphImages(el: Element): Element[] | undefined {
   const parts = el.children.filter((n) => !(n.type === 'text' && n.value.trim() === ''))
   if (parts.length === 0 || !parts.every((n): n is Element => isElement(n, 'img'))) return undefined
@@ -368,7 +362,6 @@ function pageLinkBlock(el: Element, ctx: MapContext): Block {
   const a = find(el, (e) => e.tagName === 'a')
   const href = a ? ctx.link(attr(a, 'href') ?? '', attr(a, 'data-notion-page-id')) : ''
   if (pageIdFromHref(href)) return { type: 'pageLink', props: { href }, children: [] }
-  // The page is not in the export: keep a plain link to it.
   const text = (a && textOf(a).trim()) || href
   return paragraph([{ type: 'link', href, content: [{ type: 'text', text, styles: {} }] }])
 }
@@ -393,7 +386,6 @@ function mapDiv(el: Element, ctx: MapContext): Block[] {
   if (hasClass(el, 'collection-content') || hasClass(el, 'collection-content-wrapper')) {
     return mapCollection(el, ctx)
   }
-  // Synced blocks, color wrappers and other containers: their content, inline.
   return mapBlocks(el.children, ctx)
 }
 
@@ -413,8 +405,6 @@ function mapCollection(el: Element, ctx: MapContext): Block[] {
   if (table) out.push(mapTable(table, ctx))
   return out
 }
-
-// ---------- tables ----------
 
 function findRows(table: Element): Element[] {
   const rows: Element[] = []
@@ -454,7 +444,6 @@ function mapTable(el: Element, ctx: MapContext): Block {
 function cellInline(cell: Element, ctx: MapContext): Inline[] {
   const nodes: ElementContent[] = []
   for (const child of cell.children) {
-    // Property icons in database headers are decoration.
     if (isElement(child) && hasClass(child, 'property-icon')) continue
     const pill = isElement(child) && hasClass(child, 'selected-value')
     const last = nodes[nodes.length - 1]
@@ -465,8 +454,6 @@ function cellInline(cell: Element, ctx: MapContext): Inline[] {
   }
   return mapInline(nodes, ctx)
 }
-
-// ---------- unknown content ----------
 
 function describe(el: Element): string {
   const cls = classes(el).filter((c) => c && !c.startsWith('block-color-'))

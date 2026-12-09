@@ -20,10 +20,6 @@ function findNodeByPath(nodes: PageNode[], path: string): PageNode | null {
   return null
 }
 
-/**
- * The page a link points to. Main sends links to pages it did not know yet as workspace paths
- * ("/Notes/Plan.md"), so they work once the page appears.
- */
 export function pageIdForHref(nodes: PageNode[], href: string): string | null {
   const id = pageIdFromHref(href)
   if (id) return id
@@ -37,7 +33,6 @@ export function pageTitleForHref(nodes: PageNode[], href: string): string | unde
   return node ? node.title || 'Untitled' : undefined
 }
 
-/** Nodes from the root down to (and including) `id`. */
 export function pathTo(nodes: PageNode[], id: string): PageNode[] {
   for (const node of nodes) {
     if (node.id === id) return [node]
@@ -67,7 +62,6 @@ export function firstPageId(nodes: PageNode[]): string | null {
 
 export type DropPosition = 'before' | 'after' | 'inside'
 
-/** Parent and index (among siblings without the dragged page) for a sidebar drop. */
 export function dropTarget(
   nodes: PageNode[],
   draggedId: string,

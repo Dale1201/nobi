@@ -10,7 +10,6 @@ import { Popover } from './Popover'
 const api = window.api
 const REFRESH_DELAY_MS = 300
 
-/** Ids of the pages linking to `pageId`, kept current as pages are saved, moved or edited. */
 function useBacklinks(pageId: string): string[] {
   const [ids, setIds] = useState<string[]>([])
   const tree = useApp((s) => s.tree)
@@ -48,7 +47,6 @@ function useBacklinks(pageId: string): string[] {
 const sameIds = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.every((id, i) => id === b[i])
 
-/** "3 backlinks" under the title, opening a list of the linking pages, like Notion. */
 export function Backlinks({ pageId }: { pageId: string }): React.JSX.Element | null {
   const ids = useBacklinks(pageId)
   const tree = useApp((s) => s.tree)

@@ -14,7 +14,6 @@ import { parseAttrs, parseBlockColorComment } from './html'
 import { phrasingToInline } from './inline'
 import { parseMarkdown, stringifyMarkdown } from './processor'
 
-// The source being parsed, so raw blocks can keep the author's exact bytes.
 let source = ''
 
 export function markdownToBlocks(markdown: string): Block[] {
@@ -22,7 +21,6 @@ export function markdownToBlocks(markdown: string): Block[] {
   return parseFlow(parseMarkdown(source).children)
 }
 
-/** Markdown cut off part way, with the columns and toggles it has opened closed again. */
 export function closeContainers(markdown: string): string {
   if (!/^<(div|details)\b/m.test(markdown)) return markdown
   const closes: string[] = []
@@ -212,7 +210,6 @@ function rawBlock(node: RootContent): Block {
   return { type: 'raw', props: { markdown: sourceOf(node) }, children: [] }
 }
 
-/** The node's original text, minus the container indentation or `>` on continuation lines. */
 function sourceOf(node: Node): string {
   const start = node.position?.start
   const end = node.position?.end
@@ -264,7 +261,6 @@ const UNSUPPORTED_PHRASING = new Set([
   'footnoteReference',
   'linkReference',
   'imageReference',
-  // Inline images have no block equivalent; a paragraph that is only an image is handled earlier.
   'image'
 ])
 const LINK_TEXT = new Set(['text', 'strong', 'emphasis', 'delete', 'inlineCode', 'break', 'html'])
@@ -275,10 +271,6 @@ const KNOWN_INLINE_HTML = [
   /^<br\s*\/?>$/i
 ]
 
-/**
- * True when the phrasing holds Markdown the editor cannot represent; such blocks are kept as
- * raw text instead of being rewritten lossily.
- */
 function hasUnsupportedPhrasing(nodes: PhrasingContent[], inLink = false): boolean {
   return nodes.some((n) => {
     if (UNSUPPORTED_PHRASING.has(n.type)) return true
@@ -286,7 +278,6 @@ function hasUnsupportedPhrasing(nodes: PhrasingContent[], inLink = false): boole
     if (n.type === 'html') {
       return !KNOWN_INLINE_HTML.some((re) => re.test(n.value)) && !parseBlockColorComment(n.value)
     }
-    // Wikilinks from other apps; text typed in the editor is written escaped (`\[[`).
     if (n.type === 'text' && /(^|[^\\])\[\[/.test(sourceOf(n))) return true
     return (
       'children' in n &&

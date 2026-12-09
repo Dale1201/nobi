@@ -15,7 +15,6 @@ type RichText = [string, Mark[]?][]
 type Mark = [string, ...unknown[]]
 
 const MAX_DEPTH = 64
-// Bounds the work on records that share children, which can multiply without a cycle.
 const MAX_BLOCKS = 20000
 const MAX_NAME_TEXT = 2000
 
@@ -28,15 +27,11 @@ interface BlockRecord {
 }
 
 export interface PasteNames {
-  /** Notion page id (32 hex) -> its title, from the `text/html` copy. */
   pages: Map<string, string>
-  /** Text of the `text/html` copy, to recover person names. */
   text: string
-  /** The `text/html` copy mapped to blocks, for content the records leave out. */
   blocks: Block[]
 }
 
-/** The blocks a Notion copy holds, in order; null when the data is not Notion's format. */
 export function mapNotionRecords(json: string, ctx: MapContext, names: PasteNames): Block[] | null {
   let data: unknown
   try {
@@ -76,7 +71,6 @@ function unwrap(wrapped: unknown): Omit<BlockRecord, 'id'> | null {
 }
 
 class RecordMapper {
-  /** False once a nested block turned out to have no record. */
   complete = true
   private readonly path = new Set<string>()
   private budget = MAX_BLOCKS
@@ -128,14 +122,9 @@ class RecordMapper {
     return Array.isArray(r.content) ? r.content.filter((id) => typeof id === 'string') : []
   }
 
-  /**
-   * A copied synced block carries only its container; its content is in the `text/html` copy,
-   * between the blocks around it. The nearest siblings with text locate it; siblings without
-   * text (dividers, images, tables) are skipped over, one HTML block each.
-   */
+  /** A copied synced block carries only its container; its content is in the `text/html` copy. */
   private syncedFromHtml(ids: string[], at: number): Block[] {
     const html = this.names.blocks
-    // Patterns, not text: reading a record's text would consume person-name matches.
     const anchor = (id: string): Part[] | null => {
       const r = this.records.get(id)
       const pattern = r ? patternOf(segments(r.properties?.title)) : []
@@ -329,7 +318,6 @@ class RecordMapper {
     })
   }
 
-  /** The records of a block's children; a child without one makes the records incomplete. */
   private childRecords(r: BlockRecord): BlockRecord[] {
     const found: BlockRecord[] = []
     for (const id of this.ids(r)) {
@@ -384,7 +372,6 @@ class RecordMapper {
     return [this.linkParagraph(source, name), ...this.caption(r)]
   }
 
-  /** A caption as its own paragraph, for blocks that have no caption of their own. */
   private caption(r: BlockRecord): Block[] {
     const content = this.text(r, 'caption')
     if (inlineText(content).trim() === '') return []
@@ -408,8 +395,6 @@ class RecordMapper {
     if (pageIdFromHref(href)) return [{ type: 'pageLink', props: { href }, children: [] }]
     return [this.linkParagraph(href, name)]
   }
-
-  // ---------- rich text ----------
 
   private richText(rich: RichText | undefined): Inline[] {
     const segs = segments(rich)
@@ -475,7 +460,6 @@ class RecordMapper {
           }
         }
       }
-      // A mention this mapper does not know would leave only its placeholder.
       if (!replaced && text === '‣') this.complete = false
       const item = replaced ?? this.styled(text, styles)
       if (href && item.type === 'text') out.push({ type: 'link', href, content: [item] })
@@ -488,11 +472,7 @@ class RecordMapper {
     return { type: 'text', text, styles: { ...styles } }
   }
 
-  /**
-   * Notion's records name people only by id; the `text/html` copy has their names. The rich
-   * text is matched against each HTML block's own text, in document order, taking blocks that
-   * no earlier mention used first.
-   */
+  /** Notion's records name people only by id; the `text/html` copy has their names. */
   private personNames(rich: Segment[]): string[] {
     if (!rich.some(([, marks]) => marks.some(([m]) => m === 'u'))) return []
     const pattern = patternOf(rich)
@@ -536,14 +516,12 @@ function formatDate(date: NotionDate | undefined): string {
 }
 
 type Segment = [string, Mark[]]
-/** A literal, or a gap: any text, and for a person (`person`) at least one character, captured. */
 type Part = string | { person?: boolean }
 
 function str(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined
 }
 
-/** Rich text with whatever is malformed dropped. */
 function segments(rich: unknown): Segment[] {
   if (!Array.isArray(rich)) return []
   const out: Segment[] = []
@@ -563,7 +541,6 @@ function ownText(block: Block): string {
     : ''
 }
 
-/** The own text of every block of the HTML copy, children included, that is short enough to match. */
 function personTexts(blocks: Block[]): string[] {
   const out: string[] = []
   const walk = (list: Block[]): void => {
@@ -584,10 +561,6 @@ function personTexts(blocks: Block[]): string[] {
   return out.map((text) => (text.length > MAX_NAME_TEXT ? '' : text))
 }
 
-/**
- * The text of rich text as literals and gaps: a person is "@" and a captured gap, other
- * mentions a gap. The HTML block texts are trimmed, so the pattern's ends are too.
- */
 function patternOf(rich: Segment[]): Part[] {
   const parts: Part[] = []
   const add = (part: Part): void => {
@@ -609,10 +582,6 @@ function patternOf(rich: Segment[]): Part[] {
   return parts.filter((part) => part !== '')
 }
 
-/**
- * Matches `text` against a pattern from start to end, returning what the person gaps
- * captured. A gap runs only to the next literal's first occurrence, so it never backtracks.
- */
 function matchWhole(merged: Part[], text: string): string[] | null {
   const people: string[] = []
   let pos = 0
@@ -627,7 +596,6 @@ function matchWhole(merged: Part[], text: string): string[] | null {
     const next = merged[i + 1]
     let end: number
     if (next === undefined) end = text.length
-    // Where a person's name ends is unknowable before another gap.
     else if (typeof next !== 'string') {
       if (part.person) return null
       end = pos

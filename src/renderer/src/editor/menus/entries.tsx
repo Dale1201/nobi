@@ -95,14 +95,12 @@ export function colorEntries(editor: AppEditor, blocks: AppBlock[]): MenuEntry[]
 }
 
 export interface BlockMenuOptions {
-  /** The page this editor shows; blocks for its own sub-pages act on those pages. */
   pageId?: string
   ai: { shown: boolean; online: boolean }
   editIcon(pageId: string, blockId: string): void
   rename(pageId: string, blockId: string): void
 }
 
-/** The page a page block points to, when it is a sub-page of `parentId`, as Notion's page blocks are. */
 function subPageOf(block: AppBlock, parentId: string | undefined): string | null {
   if (block.type !== 'pageLink' || !parentId) return null
   const tree = useApp.getState().tree
@@ -129,7 +127,6 @@ function askAiEntries(editor: AppEditor, ids: string[], options: BlockMenuOption
       icon: <SparkleIcon size={16} />,
       disabled: !options.ai.online,
       onSelect: () => {
-        // The menu cleared the block selection as it closed; the Writer works on it.
         selectBlocks(editor, ids)
         openWriter(editor)
       }

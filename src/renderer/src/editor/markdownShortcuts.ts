@@ -3,13 +3,11 @@ import { codeBlockOptions } from '@blocknote/code-block'
 import { Extension, markInputRule } from '@tiptap/core'
 import { Plugin } from 'prosemirror-state'
 
-/** Notion's `"` quote, without BlockNote's `>` quote, which Notion uses for toggles. */
 export const quoteShortcut = createExtension({
   key: 'nb-quote-shortcut',
   inputRules: [{ find: /^\p{Quotation_Mark}\s$/u, replace: () => ({ type: 'quote', props: {} }) }]
 })
 
-/** Headings 1-3 only, as in Notion; deeper headings from files still open. */
 export const headingShortcuts = createExtension({
   key: 'nb-heading-shortcuts',
   inputRules: [1, 2, 3].map((level) => ({
@@ -37,7 +35,6 @@ const singleTildeStrike = Extension.create({
   name: 'nbSingleTildeStrike',
   addInputRules() {
     const strike = this.editor.schema.marks.strike
-    // Text must hug both tildes, so "~5 to ~10" and "~/a to ~/b" stay as typed.
     const find = /(?:^|\s)(~(?![~\s])((?:[^~]*[^~\s])?)~)$/
     return strike ? [markInputRule({ find, type: strike })] : []
   }
@@ -48,10 +45,7 @@ export const tildeStrike = createExtension({
   tiptapExtensions: [singleTildeStrike]
 })
 
-/**
- * `---` makes a divider and carries on typing in a new line below, as in Notion. BlockNote's own
- * rule leaves the divider selected, which swallows whatever is typed next.
- */
+/** BlockNote's own `---` rule leaves the divider selected, which swallows whatever is typed next. */
 export const dividerShortcut = createExtension(({ editor }) => ({
   key: 'nb-divider-shortcut',
   prosemirrorPlugins: [

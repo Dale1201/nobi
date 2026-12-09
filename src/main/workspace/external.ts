@@ -15,17 +15,14 @@ import { createFileAtomic, writeFileAtomic } from './fs-utils'
 import { SNAPSHOT_INTERVAL_MS, type PageHistory } from './page-history'
 import { APP_DIR, STATE_FILE, loadState } from './state'
 
-/** A file modified this recently may still be being written by another program. */
 export const SETTLE_MS = 1000
 
-/** A page file found while walking the folder. */
 interface FoundFile {
   path: string
   parentPath: string | null
   text: string
   stat: string
   mtime: number
-  /** Creation time, so the older of two files sharing an id keeps it. */
   born: number
   dataId?: string
 }
@@ -36,7 +33,6 @@ interface ScanDiff {
   changed: { id: string; oldText: string | undefined; oldPath: string }[]
 }
 
-/** Keeps the page maps in step with the folder when other programs change it. */
 export class ExternalChanges {
   private settleTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -52,12 +48,10 @@ export class ExternalChanges {
     this.settleTimer = null
   }
 
-  /** Modified so recently that another program may still be writing it (mtime can lead the clock). */
   private unsettled(mtime: number): boolean {
     return this.settleMs > 0 && Math.abs(Date.now() - mtime) < this.settleMs
   }
 
-  /** Looks at the folder again once files that were still being written have settled. */
   private rescanLater(): void {
     if (this.settleTimer) return
     this.settleTimer = setTimeout(() => {
@@ -66,9 +60,6 @@ export class ExternalChanges {
     }, this.settleMs)
   }
 
-  // ---------- scanning ----------
-
-  /** Walks the folder and rebuilds the page maps, reusing text of files that did not change. */
   async scan(): Promise<ScanDiff> {
     const core = this.core
     const old = { pages: core.pages, texts: core.texts, stats: core.stats }
@@ -77,8 +68,6 @@ export class ExternalChanges {
     const oldIdAt = new Map([...old.pages.values()].map((r) => [r.path, r.id]))
     const idOf = new Map<FoundFile, string>()
     const claimed = new Set<string>()
-    // A page keeps its id at its known path, so a sync tool's conflicted copy is the one renumbered,
-    // and a file whose id line an editor dropped is still the same page.
     for (const f of walked) {
       const known = oldIdAt.get(f.path)
       const id = f.dataId ?? known
@@ -96,18 +85,15 @@ export class ExternalChanges {
       claimed.add(id)
       idOf.set(f, id)
       if (f.dataId === id) continue
-      // A file another program is still writing would be cut short by writing the id now.
       if (this.unsettled(f.mtime)) {
         unsettled.push(f.path)
         continue
       }
-      // Only the id is added; the rest of the file is left exactly as the user wrote it.
       before.set(f.path, f.text)
       f.text = insertId(f.text, id)
       await writeFileAtomic(core.abs(f.path), f.text)
       f.stat = (await fileStat(core.abs(f.path))).key
     }
-    // Unsettled new pages (and their sub-pages) wait; known ones keep their id in memory meanwhile.
     const waiting = unsettled.filter((path) => !oldIdAt.has(path))
     const found = walked.filter(
       (f) => !waiting.some((w) => f.path === w || f.path.startsWith(childDirOf(w) + '/'))
@@ -166,14 +152,12 @@ export class ExternalChanges {
     const dirs = entries
       .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
       .map((e) => e.name)
-    // A folder without a page file becomes a page so its children stay reachable.
     for (const name of dirs) {
       if (dir === '' && name === ATTACHMENTS_DIR) continue
       // macOS volumes are usually case-insensitive: "notes/" belongs to "Notes.md".
       const owned = [...files].some((f) => f.slice(0, -3).toLowerCase() === name.toLowerCase())
       const pageFile = joinPath(dir, `${name}.md`)
       if (owned) continue
-      // Born whole with its id, so a page file another program writes meanwhile is never mixed into it.
       const id = randomUUID()
       if (await createFileAtomic(core.abs(pageFile), insertId('', id))) core.stubs.set(pageFile, id)
       files.add(`${name}.md`)
@@ -220,16 +204,12 @@ export class ExternalChanges {
     }
   }
 
-  /** Still exactly what the app wrote for the folder, carrying the id it gave it. */
   private isOwnStub(path: string, text: string): boolean {
     const id = this.core.stubs.get(path)
     const { data } = splitFrontmatter(text)
     return isStubText(text) && data !== null && metaFromData(data).id === id
   }
 
-  // ---------- external changes ----------
-
-  /** Applies a batch of file events; the disk is the source of truth. */
   async reconcile(changes: FileChange[]): Promise<void> {
     const core = this.core
     const byPath = core.pathIndex()
@@ -275,7 +255,6 @@ export class ExternalChanges {
       const r = core.pages.get(id)!
       await this.contentChanged(r, oldText, oldPath)
     }
-    // Watcher events can arrive after the app already applied them, so a rescan may find nothing new.
     if (!sameTree(before, core.pages)) core.emit({ type: 'tree' })
   }
 
@@ -286,7 +265,6 @@ export class ExternalChanges {
     const { data } = splitFrontmatter(text)
     const meta = data ? metaFromData(data) : { extra: {} as Record<string, unknown> }
     if (data && !meta.id) {
-      // An editor dropped the id line; put it back once the file is no longer being written.
       const { mtime } = await fileStat(core.abs(r.path))
       if (this.unsettled(mtime)) this.rescanLater()
       else {
@@ -304,14 +282,12 @@ export class ExternalChanges {
     if (treeChanged) core.emit({ type: 'tree' })
   }
 
-  /** Keeps what the app had in history, then tells the renderer the page changed underneath it. */
   private async contentChanged(
     r: PageRecord,
     oldText: string | undefined,
     oldPath: string
   ): Promise<void> {
     const core = this.core
-    // What the user wrote here is always kept; text from elsewhere at most every 10 minutes.
     const now = core.now().getTime()
     const due = now - (core.lastSnapshot.get(r.id) ?? 0) >= SNAPSHOT_INTERVAL_MS
     if (oldText !== undefined && (core.owned.has(r.id) || due)) {

@@ -12,7 +12,6 @@ export interface NotionClipboard {
   html?: string
 }
 
-/** Notion's content on a clipboard, or null when it was copied from somewhere else. */
 export function readNotionClipboard(
   data: Pick<DataTransfer, 'getData' | 'types'>
 ): NotionClipboard | null {
@@ -23,7 +22,6 @@ export function readNotionClipboard(
   return null
 }
 
-/** Notion page ids (32 hex) a paste refers to, so they can be matched to imported pages. */
 export function notionPageIds(clipboard: NotionClipboard): string[] {
   const text = `${clipboard.records ?? ''}\n${clipboard.html ?? ''}`
   const ids = new Set<string>()
@@ -45,17 +43,17 @@ export function mapNotionPaste(clipboard: NotionClipboard, ctx: MapContext): Blo
   if (clipboard.records) {
     const quiet: MapContext = { ...ctx, issue: () => {} }
     names.blocks = mapNotionFragment(tree, quiet)
-    // Issues are held back so a mapping that is then abandoned reports nothing twice.
     const issues: Parameters<MapContext['issue']>[] = []
+    const held: MapContext = { ...ctx, issue: (...issue) => issues.push(issue) }
+    let blocks: ReturnType<typeof mapNotionRecords>
     try {
-      const held: MapContext = { ...ctx, issue: (...issue) => issues.push(issue) }
-      const blocks = mapNotionRecords(clipboard.records, held, names)
-      if (blocks && (blocks.length > 0 || names.blocks.length === 0)) {
-        for (const issue of issues) ctx.issue(...issue)
-        return blocks
-      }
+      blocks = mapNotionRecords(clipboard.records, held, names)
     } catch {
-      // Records in an unexpected shape: the HTML copy still holds the content.
+      blocks = null
+    }
+    if (blocks && (blocks.length > 0 || names.blocks.length === 0)) {
+      for (const issue of issues) ctx.issue(...issue)
+      return blocks
     }
   }
   return mapNotionFragment(tree, ctx)

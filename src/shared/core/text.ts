@@ -1,7 +1,6 @@
 import type { Block, Inline, TableCell } from './blocks'
 import type { TextRange } from '../types'
 
-/** The readable text of a page body, one block per line, for search. */
 export function blocksText(blocks: Block[]): string {
   const lines: string[] = []
   const walk = (list: Block[]): void => {
@@ -55,7 +54,6 @@ function cellContent(cell: Inline[] | TableCell): Inline[] {
   return Array.isArray(cell) ? cell : cell.content
 }
 
-/** Where words starting with any of `terms` occur in `text`, merged and in order. */
 export function findRanges(text: string, terms: string[]): TextRange[] {
   const ranges: TextRange[] = []
   for (const term of terms) {

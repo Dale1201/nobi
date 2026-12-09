@@ -3,7 +3,6 @@ import type { Block } from './blocks'
 import { markdownToBlocks } from './parse'
 import { blocksToMarkdown } from './serialize'
 
-/** Page ids become folder names under `.nobi/`, so only these characters are accepted. */
 export const PAGE_ID = /^[\w-]+$/
 
 export interface PageMeta {
@@ -13,14 +12,12 @@ export interface PageMeta {
   cover?: string
   coverPosition?: number
   fullWidth?: boolean
-  /** Frontmatter keys Nobi does not know, written back untouched. */
   extra: Record<string, unknown>
 }
 
 export interface ParsedPage {
   meta: PageMeta
   blocks: Block[]
-  /** The file starts with a frontmatter block that is not valid YAML; it is kept as a raw block. */
   frontmatterError?: boolean
 }
 
@@ -41,7 +38,6 @@ export function splitFrontmatter(raw: string): {
       body: text.slice(m[0].length).replace(/^\r?\n/, '')
     }
   } catch {
-    // Invalid YAML: keep the whole text as body so nothing is lost.
     return { data: null, body: text }
   }
 }
@@ -60,7 +56,6 @@ export function metaFromData(data: Record<string, unknown>): PageMeta {
     else if (key === 'coverPosition' && text !== undefined && Number.isFinite(number))
       meta.coverPosition = number
     else if (key === 'fullWidth' && typeof value === 'boolean') meta.fullWidth = value
-    // Values Nobi cannot interpret are kept as they are.
     else meta.extra[key] = value
   }
   return meta
@@ -69,7 +64,6 @@ export function metaFromData(data: Record<string, unknown>): PageMeta {
 export function parsePage(text: string): ParsedPage {
   const { data, body } = splitFrontmatter(text)
   const meta = data ? metaFromData(data) : { extra: {} }
-  // Broken frontmatter is either the whole header, or sits below the id header the app added.
   const broken = FRONTMATTER.exec(body)
   if (broken && !isYamlMap(broken[1])) {
     const rest = body.slice(broken[0].length).replace(/^\r?\n/, '')
@@ -94,10 +88,6 @@ function isYamlMap(yaml: string): boolean {
   }
 }
 
-/**
- * Adds an id to a page file without touching anything else: existing frontmatter keeps its
- * comments and formatting, and the body bytes stay exactly as they were.
- */
 export function insertId(raw: string, id: string): string {
   const bom = raw.startsWith('\uFEFF') ? '\uFEFF' : ''
   const text = raw.slice(bom.length)

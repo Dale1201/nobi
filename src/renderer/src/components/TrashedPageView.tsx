@@ -9,7 +9,6 @@ import { deleteForeverTitle } from '../lib/trash'
 
 const api = window.api
 
-/** A deleted page, read-only, under a banner offering Restore and Delete forever. */
 export function TrashedPageView({
   tabId,
   entry,

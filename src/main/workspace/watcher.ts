@@ -7,11 +7,9 @@ import { ATTACHMENTS_DIR } from './core'
 
 const FILE_EVENTS = new Set(['add', 'addDir', 'change', 'unlink', 'unlinkDir'])
 
-/** Events arriving within this window are reconciled together. */
 export const BATCH_MS = 150
 
 export interface WorkspaceWatcher {
-  /** Resolves once the initial scan is done and changes are being reported. */
   ready: Promise<void>
   close: () => Promise<void>
 }
@@ -52,7 +50,6 @@ export function watchWorkspace(
   }
 }
 
-/** Skips dot-files and folders (except the workspace state), attachments and temp files. */
 export function isIgnored(path: string): boolean {
   if (path === '') return false
   const parts = path.split('/')

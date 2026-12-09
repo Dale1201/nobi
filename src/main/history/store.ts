@@ -5,11 +5,8 @@ import { PAGE_ID } from '../../shared/core/page'
 import { APP_DIR } from '../workspace/state'
 import { exists, writeFileAtomic } from '../workspace/fs-utils'
 
-/** What a snapshot needs besides its text to be restored after renames and moves. */
 export interface SnapshotMeta {
-  /** The page's workspace path when the snapshot was taken. */
   path: string
-  /** Workspace path of each linked page at that time -> its page id. */
   links: Record<string, string>
 }
 
@@ -22,7 +19,6 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export const FULL_RETENTION_DAYS = 30
 
 export class HistoryStore {
-  /** Newest snapshot text per page, so unchanged content is never stored twice. */
   private latest = new Map<string, string | null>()
 
   constructor(
@@ -35,7 +31,6 @@ export class HistoryStore {
     return join(this.root, APP_DIR, 'history', pageId)
   }
 
-  /** Stores a snapshot unless it matches the newest one; returns the new version or null. */
   async save(pageId: string, text: string, meta: SnapshotMeta): Promise<HistoryVersion | null> {
     if ((await this.latestText(pageId)) === text) return null
     const dir = this.dir(pageId)
@@ -51,7 +46,6 @@ export class HistoryStore {
     return { id, at: new Date(at).toISOString() }
   }
 
-  /** Newest first. */
   async list(pageId: string): Promise<HistoryVersion[]> {
     return (await this.versionIds(pageId))
       .reverse()
@@ -62,12 +56,9 @@ export class HistoryStore {
     if (!/^[\dTZ-]+$/.test(id)) throw new Error(`Unknown version ${id}`)
     const dir = this.dir(pageId)
     const text = await readFile(join(dir, `${id}.md`), 'utf8')
-    let meta: SnapshotMeta = { path: '', links: {} }
-    try {
-      meta = JSON.parse(await readFile(join(dir, `${id}.json`), 'utf8')) as SnapshotMeta
-    } catch {
-      // A snapshot without its sidecar still restores; only renamed links may break.
-    }
+    const meta = await readFile(join(dir, `${id}.json`), 'utf8')
+      .then((json) => JSON.parse(json) as SnapshotMeta)
+      .catch((): SnapshotMeta => ({ path: '', links: {} }))
     return { text, meta }
   }
 
@@ -78,7 +69,6 @@ export class HistoryStore {
     }
   }
 
-  /** Keeps everything newer than 30 days, and the newest snapshot of each older day. */
   async prune(): Promise<void> {
     const base = join(this.root, APP_DIR, 'history')
     const pages = await readdir(base).catch(() => [] as string[])
@@ -90,7 +80,6 @@ export class HistoryStore {
         const at = timeOf(id)
         if (at.getTime() >= cutoff) continue
         old.push(id)
-        // Ids sort chronologically, so the last one seen for a day is its newest.
         keepPerDay.set(localDay(at), id)
       }
       const keep = new Set(keepPerDay.values())
@@ -114,7 +103,6 @@ export class HistoryStore {
     return this.latest.get(pageId) ?? null
   }
 
-  /** Oldest first. */
   private async versionIds(pageId: string): Promise<string[]> {
     const names = await readdir(this.dir(pageId)).catch(() => [] as string[])
     return names
@@ -124,7 +112,6 @@ export class HistoryStore {
   }
 }
 
-/** A filename-safe UTC timestamp that sorts chronologically, e.g. 2026-10-21T14-03-22-123Z. */
 function versionId(date: Date): string {
   return date.toISOString().replace(/[:.]/g, '-')
 }

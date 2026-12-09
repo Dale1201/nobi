@@ -21,7 +21,6 @@ export function hasClass(el: Element, name: string): boolean {
   return classes(el).includes(name)
 }
 
-/** An attribute by its HTML name (`data-notion-page-id`), whatever hast calls the property. */
 export function attr(el: Element, name: string): string | undefined {
   const key = name.startsWith('data-')
     ? 'data' + name.slice(4).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())

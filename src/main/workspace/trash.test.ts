@@ -226,7 +226,6 @@ describe('Trash', () => {
     await ws.writePage(a, [text('trashed copy')])
     await ws.checkpoint(a)
     await ws.trashPage(a)
-    // A sync tool brings back a file with the same id under another name.
     await writeFile(join(root, 'Synced.md'), `---\nid: ${a}\n---\n\nlive copy\n`)
     await ws.reconcile([{ kind: 'add', path: 'Synced.md' }])
     const [item] = await ws.listTrash()

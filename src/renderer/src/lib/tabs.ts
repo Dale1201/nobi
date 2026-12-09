@@ -2,7 +2,6 @@ import type { SavedTabs } from '@shared/ipc'
 
 export type TabEntry =
   | { kind: 'page'; pageId: string; scroll: number }
-  /** A Trash entry; `pageId` is the deleted page the tab was showing, if any. */
   | { kind: 'trash'; entry: string; title: string; icon?: string; pageId?: string; scroll: number }
 
 export interface Tab {
@@ -11,15 +10,12 @@ export interface Tab {
   index: number
 }
 
-/** Tabs closed together, with the positions they had, so they reopen together. */
 export type ClosedBatch = { tab: Tab; position: number }[]
 
 export interface TabsState {
   tabs: Tab[]
   activeId: string
-  /** Background tabs opened from `from` line up after `after`, until the active tab changes. */
   opener: { from: string; after: string } | null
-  /** Newest last. */
   closed: ClosedBatch[]
 }
 
@@ -42,7 +38,6 @@ export function activeTab(state: TabsState): Tab {
   return state.tabs.find((t) => t.id === state.activeId) ?? state.tabs[0]
 }
 
-/** The page a tab shows, or null while it shows a Trash entry. */
 export function tabPageId(tab: Tab): string | null {
   const entry = currentEntry(tab)
   return entry.kind === 'page' ? entry.pageId : null
@@ -66,7 +61,6 @@ export function activate(state: TabsState, id: string): TabsState {
   return { ...state, activeId: id, opener: null }
 }
 
-/** Opens a page in a new tab, placed by Chrome's rule for tabs opened from the active one. */
 export function openInTab(
   state: TabsState,
   entries: TabEntry[],
@@ -87,7 +81,6 @@ export function openInTab(
   return { ...state, tabs, activeId: tab.id, opener: null }
 }
 
-/** Copies a tab, history and all, right after it, and activates the copy. */
 export function duplicate(state: TabsState, id: string): TabsState {
   const index = state.tabs.findIndex((t) => t.id === id)
   if (index === -1) return state
@@ -96,10 +89,6 @@ export function duplicate(state: TabsState, id: string): TabsState {
   return { ...state, tabs: insertAt(state.tabs, index + 1, tab), activeId: tab.id, opener: null }
 }
 
-/**
- * Closes tabs as one batch. A closed active tab hands over to its right neighbour, or its left one.
- * Closing every tab is the caller's to handle: the window closes instead.
- */
 export function closeTabs(state: TabsState, ids: string[], keepActive?: string): TabsState {
   const closing = new Set(ids)
   const batch: ClosedBatch = state.tabs.flatMap((tab, position) =>
@@ -142,7 +131,6 @@ export function closeSide(state: TabsState, id: string, side: 'left' | 'right'):
   return closeTabs(state, ids, keep)
 }
 
-/** Puts the last closed batch back where it was, and activates its first tab. */
 export function reopen(state: TabsState): TabsState {
   const batch = state.closed[state.closed.length - 1]
   if (!batch) return state
@@ -160,20 +148,17 @@ export function moveTab(state: TabsState, id: string, to: number): TabsState {
   return { ...state, tabs: insertAt(rest, index, state.tabs[from]) }
 }
 
-/** The next or previous tab, wrapping around. */
 export function step(state: TabsState, delta: 1 | -1): TabsState {
   const n = state.tabs.length
   const index = state.tabs.findIndex((t) => t.id === state.activeId)
   return activate(state, state.tabs[(index + delta + n) % n].id)
 }
 
-/** Cmd+1 to Cmd+8 pick that tab if it exists; Cmd+9 picks the last one. */
 export function selectNumber(state: TabsState, n: number): TabsState {
   const tab = n === 9 ? state.tabs[state.tabs.length - 1] : state.tabs[n - 1]
   return tab ? activate(state, tab.id) : state
 }
 
-/** Records the scroll position of a tab's current entry. */
 export function setScroll(state: TabsState, id: string, scroll: number): TabsState {
   return updateTab(state, id, (tab) => ({
     ...tab,
@@ -181,7 +166,6 @@ export function setScroll(state: TabsState, id: string, scroll: number): TabsSta
   }))
 }
 
-/** Drops the entries after the current one and appends `entry`, keeping at most HISTORY_LIMIT. */
 export function navigate(state: TabsState, id: string, entry: TabEntry): TabsState {
   return updateTab(state, id, (tab) => {
     const entries = [...tab.entries.slice(0, tab.index + 1), entry].slice(-HISTORY_LIMIT)
@@ -189,7 +173,6 @@ export function navigate(state: TabsState, id: string, entry: TabEntry): TabsSta
   })
 }
 
-/** Replaces the current entry, as when a Trash entry is restored to its page. */
 export function replaceCurrent(state: TabsState, id: string, entry: TabEntry): TabsState {
   return updateTab(state, id, (tab) => ({
     ...tab,
@@ -197,7 +180,6 @@ export function replaceCurrent(state: TabsState, id: string, entry: TabEntry): T
   }))
 }
 
-/** The nearest entry in that direction that `usable` accepts, or null. */
 export function nearest(tab: Tab, delta: 1 | -1, usable: (e: TabEntry) => boolean): number | null {
   for (let i = tab.index + delta; i >= 0 && i < tab.entries.length; i += delta) {
     if (usable(tab.entries[i])) return i
@@ -209,7 +191,6 @@ export function goTo(state: TabsState, id: string, index: number): TabsState {
   return updateTab(state, id, (tab) => ({ ...tab, index }))
 }
 
-/** What is saved for a workspace: pages, including deleted ones, but not Trash entries opened as such. */
 export function serialize(state: TabsState): SavedTabs {
   const tabs: SavedTabs['tabs'] = []
   let active = 0
@@ -228,7 +209,6 @@ export function serialize(state: TabsState): SavedTabs {
   return { tabs, active }
 }
 
-/** Rebuilds saved tabs, keeping only pages `keep` accepts; null when no tab survives. */
 export function restore(saved: SavedTabs, keep: (pageId: string) => boolean): TabsState | null {
   const tabs: Tab[] = []
   let activeId: string | null = null

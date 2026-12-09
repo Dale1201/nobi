@@ -4,7 +4,6 @@ import type { AiKeyResult, AiStatus } from '@shared/ai'
 const api = window.api
 
 interface AiState {
-  /** Null until the main process has answered. */
   status: AiStatus | null
   online: boolean
   refresh: () => Promise<void>

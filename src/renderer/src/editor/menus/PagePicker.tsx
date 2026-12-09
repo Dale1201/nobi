@@ -26,7 +26,6 @@ export function PagePicker({
   const trigger = useExtensionState(SuggestionMenu, { selector: (s) => s?.triggerCharacter })
   const hasPages = items.some((item) => item.key !== 'create')
 
-  // After "@", a space first or a phrase naming no page is ordinary writing; "[[" always means a link.
   useEffect(() => {
     if (trigger !== '@') return
     if (query.startsWith(' ') || (query.includes(' ') && !hasPages)) menu.closeMenu()

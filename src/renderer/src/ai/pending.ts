@@ -1,12 +1,10 @@
-import { blockToNode, createExtension, type BlockNoteEditor } from '@blocknote/core'
+import { blockToNode, createExtension } from '@blocknote/core'
+import type { AppEditor } from '../editor/schema'
 import { Fragment, type Node, type ResolvedPos } from 'prosemirror-model'
 import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { closeContainers, markdownToBlocks } from '@shared/core/parse'
 import type { Block } from '@shared/core/blocks'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyEditor = BlockNoteEditor<any, any, any>
 
 export type Placement = 'edit' | 'insertBelow' | 'insertAtCursor' | 'editPage'
 
@@ -15,20 +13,11 @@ interface Range {
   to: number
 }
 
-/**
- * A change the Writer has shown but not applied. The page itself is untouched apart from the
- * added content, which sits after anything it replaces; edits made by others are mapped.
- */
 export interface Pending {
-  /** Text inside one block that a single paragraph replaces in place. */
   inline: Range | null
-  /** Blocks replaced when the result is not inline; null when the result is only inserted. */
   blocks: Range | null
-  /** The last replaced block's children when the selection leaves them out: they stay. */
   keep: Range | null
-  /** Where block results go: after `blocks`, or after the cursor's block. */
   insertAt: number
-  /** Whether anything has been shown, whether it is inline, and its size in the document. */
   rendered: boolean
   isInline: boolean
   addedSize: number
@@ -40,7 +29,7 @@ export function pendingOf(state: EditorState): Pending | null {
   return key.getState(state) ?? null
 }
 
-export function hasPending(editor: AnyEditor): boolean {
+export function hasPending(editor: AppEditor): boolean {
   return pendingOf(editor.prosemirrorState) !== null
 }
 
@@ -53,7 +42,6 @@ function containerDepth($pos: ResolvedPos): number {
 const holdsBlocks = (node: Node): boolean =>
   node.type.name === 'blockGroup' || node.type.name === 'column'
 
-/** The run of sibling blocks that holds both ends of the selection. */
 function touchedBlocks($from: ResolvedPos, $to: ResolvedPos): Range {
   const range = $from.blockRange($to, holdsBlocks)
   if (range) return { from: range.start, to: range.end }
@@ -61,7 +49,6 @@ function touchedBlocks($from: ResolvedPos, $to: ResolvedPos): Range {
   return { from: $from.before(d), to: $from.after(d) }
 }
 
-/** The child group of the last block in `blocks`, when the selection ends before it. */
 function keptChildren(doc: Node, blocks: Range, to: number): Range | null {
   const last = doc.resolve(blocks.to).nodeBefore
   if (last?.type.name !== 'blockContainer' || last.childCount < 2) return null
@@ -84,7 +71,6 @@ function blockRange(doc: Node, ids: string[]): Range | null {
   return from === -1 ? null : { from, to }
 }
 
-/** Where a result for `placement` goes, given the selection or the selected blocks. */
 export function placementRanges(
   doc: Node,
   selection: Range,
@@ -125,12 +111,8 @@ export function placementRanges(
   return { inline, blocks: touched, keep, insertAt: touched.to }
 }
 
-/**
- * Starts a pending change on the highlighted text, or else the selection; nothing is shown
- * until the first render.
- */
 export function beginPending(
-  editor: AnyEditor,
+  editor: AppEditor,
   placement: Placement,
   selectedBlocks: string[] = []
 ): void {
@@ -153,13 +135,13 @@ export function beginPending(
   })
 }
 
-function inlineFragment(editor: AnyEditor, blocks: Block[]): Fragment {
+function inlineFragment(editor: AppEditor, blocks: Block[]): Fragment {
   const content = blocks[0]?.type === 'paragraph' ? blocks[0].content : []
   const paragraph = blockToNode({ type: 'paragraph', content } as never, editor.pmSchema)
   return paragraph.firstChild!.content
 }
 
-function blockFragment(editor: AnyEditor, blocks: Block[]): Fragment {
+function blockFragment(editor: AppEditor, blocks: Block[]): Fragment {
   return Fragment.from(blocks.map((block) => blockToNode(block as never, editor.pmSchema)))
 }
 
@@ -167,10 +149,6 @@ const MEDIA = new Set(['image', 'video', 'audio', 'file', 'drawing'])
 const WRAPPING_FENCE = /^```(?:markdown|md)\n([\s\S]*?)\n?```\s*$/
 const CODE_FENCE = /^```[^\n]*\n([\s\S]*?)\n?```\s*$/
 
-/**
- * Claude's Markdown as blocks for the page. A fence around the whole answer is taken off, and
- * media is left out, so an answer can never make the page load a remote file.
- */
 export function resultBlocks(markdown: string): Block[] {
   const fenced = WRAPPING_FENCE.exec(markdown.trim())
   const strip = (blocks: Block[]): Block[] =>
@@ -180,16 +158,11 @@ export function resultBlocks(markdown: string): Block[] {
   return strip(markdownToBlocks(fenced ? fenced[1] : markdown))
 }
 
-/** Claude's answer for a selection inside a code block: plain text, without a wrapping fence. */
-function codeFragment(editor: AnyEditor, markdown: string): Fragment {
+function codeFragment(editor: AppEditor, markdown: string): Fragment {
   const text = CODE_FENCE.exec(markdown.trim())?.[1] ?? markdown.replace(/\n$/, '')
   return text ? Fragment.from(editor.pmSchema.text(text)) : Fragment.empty
 }
 
-/**
- * An answer still arriving, as far as it can be shown: a line of HTML, or a toggle's opening
- * tag and summary line, waits until it is whole.
- */
 function settled(markdown: string): string {
   return closeContainers(
     markdown.replace(/(^|\n)<details[^\n]*>(\n[^\n]*)?$/, '$1').replace(/(^|\n)<[^\n]*$/, '$1')
@@ -201,12 +174,7 @@ function fitsInline(blocks: Block[]): boolean {
   return blocks.length === 1 && blocks[0].type === 'paragraph' && blocks[0].children.length === 0
 }
 
-/**
- * Shows `markdown` as the pending result, in place of the previous one, or throws a RangeError.
- * A `partial` answer, one still arriving or cut off, shows only what is whole so far, and nothing
- * when that is empty. Returns whether it was shown.
- */
-export function renderPending(editor: AnyEditor, markdown: string, partial = false): boolean {
+export function renderPending(editor: AppEditor, markdown: string, partial = false): boolean {
   const state = editor.prosemirrorState
   const pending = pendingOf(state)
   if (!pending) return false
@@ -223,7 +191,6 @@ export function renderPending(editor: AnyEditor, markdown: string, partial = fal
       : blockFragment(editor, blocks)
   const at = isInline ? pending.inline!.to : pending.insertAt
   const { added } = pendingRanges(pending)
-  // Placed exactly as given or not at all, so `addedSize` stays true.
   const $at = state.tr.delete(added.from, added.to).doc.resolve(at)
   if (fragment.size && !$at.parent.canReplace($at.index(), $at.index(), fragment)) {
     throw new RangeError(`This result cannot go in a ${$at.parent.type.name}.`)
@@ -238,16 +205,13 @@ export function renderPending(editor: AnyEditor, markdown: string, partial = fal
   return true
 }
 
-/** The ranges the current render shows as removed and as added. */
 export function pendingRanges(pending: Pending): { removed: Range | null; added: Range } {
   const removed = pending.isInline ? pending.inline : pending.blocks
   const at = pending.isInline ? pending.inline!.to : pending.insertAt
   return { removed, added: { from: at, to: at + pending.addedSize } }
 }
 
-// Cleared in a step of its own, after the content: the editor saves on content changes made
-// while nothing is pending, and the page is by then exactly as it was saved.
-function restore(editor: AnyEditor, pending: Pending): void {
+function restore(editor: AppEditor, pending: Pending): void {
   const { added } = pendingRanges(pending)
   editor.transact((tr) => {
     tr.setMeta('addToHistory', false)
@@ -260,14 +224,12 @@ function restore(editor: AnyEditor, pending: Pending): void {
   })
 }
 
-/** Puts the page back as it was; the Writer leaves no trace, not even in undo history. */
-export function undoPending(editor: AnyEditor): void {
+export function undoPending(editor: AppEditor): void {
   const pending = pendingOf(editor.prosemirrorState)
   if (pending) restore(editor, pending)
 }
 
-/** Applies the result as a single undoable change. */
-export function acceptPending(editor: AnyEditor): void {
+export function acceptPending(editor: AppEditor): void {
   const pending = pendingOf(editor.prosemirrorState)
   if (!pending) return
   if (!pending.rendered) return undoPending(editor)
@@ -289,7 +251,6 @@ export function acceptPending(editor: AnyEditor): void {
   })
 }
 
-/** `blocks` with `group`'s blocks added to the last one's children, or in its place if none. */
 function withChildren(blocks: Fragment, group: Node): Fragment {
   const last = blocks.lastChild
   if (!last) return group.content
@@ -312,7 +273,6 @@ function decorations(state: EditorState): DecorationSet | null {
       out.push(Decoration.inline(range.from, range.to, { class: `nb-ai-${kind}` }))
       return
     }
-    // Whole blocks, or a block's own content when its children lie outside the range.
     state.doc.nodesBetween(range.from, range.to, (node, pos) => {
       if (holdsBlocks(node)) return true
       if (pos >= range.from && pos + node.nodeSize <= range.to) {
@@ -328,7 +288,6 @@ function decorations(state: EditorState): DecorationSet | null {
   return DecorationSet.create(state.doc, out)
 }
 
-/** Follows edits made by others; the added content stays right where it was rendered. */
 function mapPending(pending: Pending, mapping: Transaction['mapping']): Pending {
   const range = (r: Range | null): Range | null => {
     if (!r) return null
@@ -349,15 +308,13 @@ function mapPending(pending: Pending, mapping: Transaction['mapping']): Pending 
 }
 
 interface WriterUi {
-  /** The selection the Writer works on, kept visible while focus is in the Writer. */
   highlight: Range | null
-  /** Whether AI can be used, which changes the empty-line hint. */
   available: boolean
 }
 
 const uiKey = new PluginKey<WriterUi>('nbAiWriterUi')
 
-function setUi(editor: AnyEditor, patch: Partial<WriterUi>): void {
+function setUi(editor: AppEditor, patch: Partial<WriterUi>): void {
   const current = uiKey.getState(editor.prosemirrorState)
   if (!current) return
   editor.transact((tr) => {
@@ -366,11 +323,11 @@ function setUi(editor: AnyEditor, patch: Partial<WriterUi>): void {
   })
 }
 
-export function setHighlight(editor: AnyEditor, range: Range | null): void {
+export function setHighlight(editor: AppEditor, range: Range | null): void {
   setUi(editor, { highlight: range })
 }
 
-export function setAiAvailable(editor: AnyEditor, available: boolean): void {
+export function setAiAvailable(editor: AppEditor, available: boolean): void {
   if (uiKey.getState(editor.prosemirrorState)?.available !== available) setUi(editor, { available })
 }
 
@@ -389,7 +346,6 @@ export const aiPending = createExtension({
       },
       props: {
         decorations,
-        // The page waits while a change is pending; clicking it accepts or ends the change.
         editable: (state) => pendingOf(state) === null
       }
     }),

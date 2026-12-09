@@ -26,7 +26,6 @@ async function openWorkspace(): Promise<Workspace> {
   return ws
 }
 
-/** A promise that a test resolves by hand. */
 function gate(): { wait: Promise<void>; open: () => void } {
   let open!: () => void
   const wait = new Promise<void>((resolve) => (open = resolve))
@@ -35,11 +34,9 @@ function gate(): { wait: Promise<void>; open: () => void } {
 
 const stubFetch = (async () => new Response('', { status: 404 })) as unknown as typeof fetch
 
-/** Runs the import in-process, like the worker thread does. */
 class InProcessWorker extends EventEmitter implements ImportWorker {
   terminated = false
   private readonly controller = new AbortController()
-  /** Settles once the import has run, or was skipped because the worker was stopped first. */
   readonly run: Promise<void>
 
   constructor(input: WorkerInput, hold?: Promise<void>) {
@@ -80,7 +77,6 @@ class InProcessWorker extends EventEmitter implements ImportWorker {
   }
 }
 
-/** A worker the test drives by hand: it emits what the test says, when the test says. */
 class ManualWorker extends EventEmitter implements ImportWorker {
   terminated = false
   commands: WorkerCommand[] = []
@@ -208,7 +204,6 @@ describe('ImportService', () => {
     const hold = gate()
     const { ws, service, statuses, settled } = await setup([hold.wait])
     await service.start(ws, [FIXTURE_ZIP])
-    // Slow the cancel's cleanup so a new start can overlap it.
     const cleanupGate = gate()
     const discard = ws.discardImport.bind(ws)
     ws.discardImport = async (staging) => {
@@ -217,7 +212,6 @@ describe('ImportService', () => {
     }
     const cancelled = service.cancel()
     hold.open()
-    // The start waits on the held cleanup, so it overlaps it whatever the timing.
     const starting = service.start(ws, [FIXTURE_ZIP])
     cleanupGate.open()
     expect(await cancelled).toBe(true)
@@ -304,7 +298,6 @@ describe('ImportService', () => {
   })
 
   it('asks the worker to stop instead of terminating it, and cleans up once it exits', async () => {
-    // Terminating a worker while it opens a zlib stream aborts the whole app.
     const ws = await openWorkspace()
     const { service, workers } = manualService()
     await service.start(ws, [FIXTURE_ZIP])

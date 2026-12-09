@@ -148,7 +148,6 @@ export function PageIconAndControls({
   )
 }
 
-/** Emoji, an uploaded image, or no icon; closes once one is chosen. */
 export function IconPickerPopover({
   anchor,
   onChange,

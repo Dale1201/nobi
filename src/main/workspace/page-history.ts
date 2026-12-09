@@ -7,7 +7,6 @@ import type { PageRecord, WorkspaceCore } from './core'
 
 export const SNAPSHOT_INTERVAL_MS = 10 * 60 * 1000
 
-/** Decides when a page's text is copied into its history, and restores those copies. */
 export class PageHistory {
   readonly store: HistoryStore
 
@@ -15,12 +14,10 @@ export class PageHistory {
     this.store = new HistoryStore(core.root, core.now)
   }
 
-  /** Writes content the user made, keeping history: the text it replaces and a periodic copy. */
   async writeOwn(r: PageRecord, disk: string, text: string): Promise<void> {
     const core = this.core
     const now = core.now().getTime()
     if (!core.owned.has(r.id)) {
-      // Text the app did not write may exist nowhere else, so it is never replaced without a copy.
       await this.snapshot(r.id, disk, r.path)
       core.owned.add(r.id)
       core.lastSnapshot.set(r.id, now)
@@ -33,7 +30,6 @@ export class PageHistory {
     }
   }
 
-  /** Rewrites links or the title field, keeping the text first if the app has not written it yet. */
   async rewrite(r: PageRecord, disk: string, text: string): Promise<void> {
     const core = this.core
     if (!core.owned.has(r.id)) {
@@ -44,7 +40,6 @@ export class PageHistory {
     await core.writeText(r.path, text)
   }
 
-  /** Keeps edits that cannot go to the page (changed or deleted outside the app) in its history. */
   async saveDraft(id: string, blocks: Block[]): Promise<void> {
     const core = this.core
     const r = core.pages.get(id)
@@ -55,9 +50,7 @@ export class PageHistory {
     await this.snapshot(id, serializePage({ ...meta, id }, fileBlocks), path)
   }
 
-  /** For a copy that may be the only one left; fails when it cannot be saved. */
   async snapshot(id: string, text: string, path: string): Promise<void> {
-    // An empty page has nothing worth restoring.
     if (splitFrontmatter(text).body.trim() === '') return
     try {
       await this.store.save(id, text, this.snapshotMeta(path, text))
@@ -67,7 +60,6 @@ export class PageHistory {
     }
   }
 
-  /** For checkpoints and copies whose loss loses no content: a failure is only logged. */
   async snapshotQuietly(id: string, text: string, path: string): Promise<void> {
     try {
       await this.snapshot(id, text, path)
@@ -80,7 +72,6 @@ export class PageHistory {
     return { path, links: this.core.linkIds(path, text, this.core.pathIndex()) }
   }
 
-  /** Saves what the user wrote, if it is not in history yet (leaving a page, quitting). */
   async checkpoint(id?: string): Promise<void> {
     const core = this.core
     for (const pageId of id ? [id] : [...core.owned]) {
@@ -92,7 +83,6 @@ export class PageHistory {
     }
   }
 
-  /** Newest first; the newest is always what is on disk now, even if another app wrote it. */
   async list(id: string): Promise<HistoryVersion[]> {
     const r = this.core.record(id)
     const text = await this.core.readCurrent(r)
@@ -111,7 +101,6 @@ export class PageHistory {
     return { ...doc, id: r.id, title: r.title, path: r.path }
   }
 
-  /** Replaces content, icon and cover with a snapshot's; title and location stay. */
   async restore(id: string, version: string): Promise<void> {
     const core = this.core
     const r = core.record(id)

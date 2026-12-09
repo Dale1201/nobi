@@ -19,7 +19,6 @@ function md(html: string, ctx = context()): string {
   return blocksToMarkdown(mapNotionFragment(fromHtml(html, { fragment: true }), ctx))
 }
 
-/** Table Markdown without its column padding. */
 function unpadded(markdown: string): string {
   return markdown.replace(/ {2,}/g, ' ').replace(/-{3,}/g, '---')
 }

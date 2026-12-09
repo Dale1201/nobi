@@ -62,7 +62,6 @@ export class AiService {
     }
   }
 
-  /** Saves a key only after Anthropic accepts it. */
   async setKey(raw: string): Promise<AiKeyResult> {
     const key = raw.trim()
     if (!key) return { ok: false, error: 'Paste your API key first.' }
@@ -97,10 +96,8 @@ export class AiService {
     }
   }
 
-  /** Streams one request; every outcome is reported through `send`, and it never rejects. */
   async start(request: AiStart, send: AiSend): Promise<void> {
     const { requestId, sessionId } = request
-    // Registered before anything is awaited, so a cancel or an end is never missed.
     const controller = new AbortController()
     this.running.set(requestId, { sessionId, controller })
     try {

@@ -4,7 +4,6 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
-/** "Today, 2:03 PM", "Yesterday, 9:12 AM", "Oct 12, 9:12 AM", or with the year if not this year. */
 export function versionLabel(iso: string, now = new Date(), seconds = false): string {
   const date = new Date(iso)
   const time = date.toLocaleTimeString('en-US', {
@@ -24,7 +23,6 @@ export function versionLabel(iso: string, now = new Date(), seconds = false): st
   return `${day}, ${time}`
 }
 
-/** Labels for a list of versions; ones that would read the same as a neighbor show seconds. */
 export function versionLabels(isos: string[], now = new Date()): string[] {
   const plain = isos.map((iso) => versionLabel(iso, now))
   return isos.map((iso, i) =>
@@ -32,7 +30,6 @@ export function versionLabels(isos: string[], now = new Date()): string[] {
   )
 }
 
-/** "Just now", "5 minutes ago", "3 hours ago", "Yesterday", "4 days ago". */
 export function timeAgo(iso: string, now = new Date()): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000)
   if (minutes < 1) return 'Just now'

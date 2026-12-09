@@ -15,7 +15,6 @@ export interface McpServiceOptions {
   version: string
 }
 
-/** Turns the Claude connector on and off, and keeps its port and token. */
 export class McpService {
   private readonly http: McpHttpServer
   private token: string | null = null
@@ -36,7 +35,6 @@ export class McpService {
     return { enabled, url, token: url ? this.token : null, error: enabled ? this.error : null }
   }
 
-  /** Starts the server if the user turned the connector on. */
   start(): Promise<McpStatus> {
     return this.run(async () => {
       if (this.options.settings.get().mcp.enabled) await this.listen()
@@ -75,7 +73,6 @@ export class McpService {
       this.token ??= await this.readToken()
       const saved = this.options.settings.get().mcp.port
       this.port = await this.http.listen(saved ?? this.options.defaultPort).catch((err) => {
-        // The default port can be swapped for a free one until a client has been set up with it.
         if (saved !== undefined || (err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err
         return this.http.listen(0)
       })

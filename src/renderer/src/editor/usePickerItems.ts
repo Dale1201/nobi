@@ -17,7 +17,6 @@ function flattenPages(nodes: PageNode[], parents: string[] = []): PickerPage[] {
   ])
 }
 
-/** `@` opens the picker only at the start of a word, as in Notion, so email addresses stay text. */
 export function opensAtWordStart(tr: Transaction): boolean {
   const { $from } = tr.selection
   if ($from.parentOffset === 0) return true
@@ -25,7 +24,6 @@ export function opensAtWordStart(tr: Transaction): boolean {
   return /\s/.test(before)
 }
 
-/** Items for the `@` and `[[` page picker: matching pages, then a new page with the query as title. */
 export function usePickerItems(
   editor: AppEditor,
   createLinkedPage?: (title: string) => Promise<string>

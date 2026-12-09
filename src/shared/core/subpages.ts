@@ -1,8 +1,6 @@
 import type { Block, PageLinkBlock } from './blocks'
 import { pageLinkHref } from './links'
 
-// A parent shows each sub-page as a page link block, like Notion's page blocks.
-
 function linkBlock(id: string): PageLinkBlock {
   return { type: 'pageLink', props: { href: pageLinkHref(id) }, children: [] }
 }
@@ -19,7 +17,6 @@ export function linksToSubPage(blocks: Block[], id: string): boolean {
   return blocks.some((b) => isLinkTo(b, id) || linksToSubPage(b.children, id))
 }
 
-/** Adds a link at the end, above trailing empty lines; null when one is already there. */
 export function appendSubPageLink(blocks: Block[], id: string): Block[] | null {
   if (linksToSubPage(blocks, id)) return null
   let end = blocks.length
@@ -27,7 +24,6 @@ export function appendSubPageLink(blocks: Block[], id: string): Block[] | null {
   return [...blocks.slice(0, end), linkBlock(id), ...blocks.slice(end)]
 }
 
-/** Adds a link right after the first link to `after`, or at the end without one. */
 export function insertSubPageLinkAfter(blocks: Block[], after: string, id: string): Block[] | null {
   if (linksToSubPage(blocks, id)) return null
   if (!linksToSubPage(blocks, after)) return appendSubPageLink(blocks, id)
@@ -44,13 +40,11 @@ export function insertSubPageLinkAfter(blocks: Block[], after: string, id: strin
   return place(blocks)
 }
 
-/** Where a link sits: its index at each nesting level, and the type of each block it is in. */
 export interface LinkPlace {
   path: number[]
   within: string[]
 }
 
-/** Where the first link to the page sits, through nested children; null without one. */
 export function subPageLinkPlace(blocks: Block[], id: string): LinkPlace | null {
   for (const [i, b] of blocks.entries()) {
     if (isLinkTo(b, id)) return { path: [i], within: [] }
@@ -60,7 +54,6 @@ export function subPageLinkPlace(blocks: Block[], id: string): LinkPlace | null 
   return null
 }
 
-/** Adds a link back at its place, or at the end once the place no longer fits; null when linked. */
 export function insertSubPageLinkAt(blocks: Block[], id: string, at: LinkPlace): Block[] | null {
   if (linksToSubPage(blocks, id)) return null
   const insert = (list: Block[], depth: number): Block[] | null => {
@@ -68,7 +61,6 @@ export function insertSubPageLinkAt(blocks: Block[], id: string, at: LinkPlace):
     if (depth === at.path.length - 1) {
       return i <= list.length ? [...list.slice(0, i), linkBlock(id), ...list.slice(i)] : null
     }
-    // Only into a block of the type that held it, so an edited parent never nests it elsewhere.
     const holder = list[i]
     const children = holder?.type === at.within[depth] ? insert(holder.children, depth + 1) : null
     return children ? list.map((b, j) => (j === i ? ({ ...b, children } as Block) : b)) : null
@@ -76,7 +68,6 @@ export function insertSubPageLinkAt(blocks: Block[], id: string, at: LinkPlace):
   return insert(blocks, 0) ?? appendSubPageLink(blocks, id)
 }
 
-/** Removes every link to the page; null when there is none. */
 export function removeSubPageLinks(blocks: Block[], id: string): Block[] | null {
   if (!linksToSubPage(blocks, id)) return null
   const strip = (list: Block[]): Block[] =>

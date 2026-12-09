@@ -1,7 +1,6 @@
 import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import type { IpcChannel, IpcEvents, IpcPayload, IpcResult } from '../shared/ipc'
 
-/** End-to-end tests reach this through `app.evaluate` to count, hold back or fail IPC calls. */
 export interface IpcProbe {
   calls: Record<string, number>
   wrap: Record<string, (call: () => Promise<unknown>, payload: unknown) => Promise<unknown>>

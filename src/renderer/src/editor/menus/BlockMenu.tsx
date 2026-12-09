@@ -43,7 +43,6 @@ export function BlockMenuHost({
 
   const dom = useEditorDOMElement()
   useEffect(() => {
-    // Capture phase, before ProseMirror sees the key.
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== '/' || !e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return
       const ids = targetBlockIds(editor)

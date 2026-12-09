@@ -8,7 +8,6 @@ import { ReadOnlyPage } from './ReadOnlyPage'
 
 const api = window.api
 
-/** Notion's version history: a read-only preview, the list of versions, and Restore. */
 export function HistoryModal({
   pageId,
   theme
@@ -35,7 +34,6 @@ export function HistoryModal({
 
   useEffect(() => {
     let cancelled = false
-    // Saved first, so what is on screen is the newest version and restoring never loses it.
     void flushAll()
       .then(() => api.invoke('history:list', { id: pageId }))
       .then((list) => {

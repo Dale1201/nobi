@@ -12,7 +12,6 @@ export function isAiModel(value: unknown): value is AiModel {
   return AI_MODELS.some((m) => m.id === value)
 }
 
-/** Where a result lands: over the selection, after it, at the cursor, over the page body, or in the popup. */
 export type SkillKind = 'edit' | 'insertBelow' | 'insertAtCursor' | 'editPage' | 'reply'
 
 export type SkillId =
@@ -34,7 +33,6 @@ export interface Skill {
   label: string
   kind: SkillKind
   selection: boolean
-  /** Text put in the prompt for the user to finish, instead of running at once. */
   prefill?: string
   instruction: string
 }
@@ -137,7 +135,6 @@ export function skill(id: SkillId): Skill {
   return SKILLS.find((s) => s.id === id)!
 }
 
-/** How the main process asks for a result, and how its text arrives. */
 export type AiMode = 'edit' | 'insert' | 'reply'
 
 export function modeOf(kind: SkillKind): AiMode {
@@ -145,24 +142,18 @@ export function modeOf(kind: SkillKind): AiMode {
   return kind === 'edit' || kind === 'editPage' ? 'edit' : 'insert'
 }
 
-/** Marks the selection and the cursor in the page Markdown sent to Claude. */
 export const SELECTION_START = '⟦selection⟧'
 export const SELECTION_END = '⟦/selection⟧'
 export const CURSOR = '⟦cursor⟧'
 
 export interface AiStart {
-  /** One per open Writer; follow-ups in it share the conversation. */
   sessionId: string
   requestId: string
   title: string
-  /** The page as Markdown, with the selection or cursor marked. */
   markdown: string
-  /** What the user asked: a skill's id with any finished prefill, or free text. */
   skill?: SkillId
   instruction?: string
-  /** Free text sent after a result, revising it. */
   followUp?: boolean
-  /** For free text: whether Claude may edit a selection, or only insert at the cursor. */
   selection: boolean
 }
 

@@ -20,7 +20,6 @@ function context(pages: Record<string, string> = {}): MapContext & { issues: str
   }
 }
 
-/** Records in Notion's clipboard format, one top-level block per entry with its descendants. */
 function records(
   blocks: Record<string, unknown>[],
   children: Record<string, unknown>[] = []
@@ -290,7 +289,6 @@ describe('mapNotionPaste', () => {
   })
 })
 
-/** Records from {id: record} maps, with the given ids at the top level. */
 function rawRecords(top: string[], all: Record<string, unknown>): string {
   return JSON.stringify({
     blocks: top.map((id) => ({
@@ -317,7 +315,6 @@ describe('mapNotionPaste with unreliable records', () => {
     ).toBe('From HTML\n')
   })
 
-  // Exponential work here shows up as the test timing out, not as a slow pass.
   it('maps the HTML copy, quickly, for blocks shared by many parents', () => {
     const all: Record<string, unknown> = {}
     for (let i = 0; i < 40; i++) {

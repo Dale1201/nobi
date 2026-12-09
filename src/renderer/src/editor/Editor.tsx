@@ -77,30 +77,18 @@ export type EditorProps = {
   uploadFile(file: File): Promise<string>
   resolveFileUrl(url: string): Promise<string>
   createSubPage(): Promise<string>
-  /** Creates a sub-page with this title for a mention, and returns its link. */
   createLinkedPage?(title: string): Promise<string>
   openLink(href: string, click?: LinkClick): void
   pageLink: PageLinkContextValue
-  /** Swaps in content saved by another tab, keeping this editor, its undo history and focus. */
   contentRef?: Ref<EditorContent>
-  /** The page shown, so the block menu can tell its sub-page blocks from other page links. */
   pageId?: string
-  /** The tab and page an editable page editor belongs to, so drawings land in the right one. */
   drawingSlot?: { tabId: string; pageId: string }
   editable?: boolean
-  /** False while the page's tab is hidden, so files dropped on the window go elsewhere. */
   acceptsFiles?: boolean
-  /** False while the page's tab is hidden, which closes its AI Writer. */
   active?: boolean
-  /** The page's title, which the AI Writer sends along with the page. */
   title?: string
-  /** Applied by Cmd+Shift+H. */
   lastColor?: PickedColor
   onPickColor?(picked: PickedColor): void
-  /**
-   * Blocks for content copied from Notion, with web images to download into place after they
-   * are inserted; other pastes use the editor's own handling.
-   */
   pasteNotion?(clipboard: NotionClipboard): Promise<{ blocks: Block[]; images: WebImage[] }>
 }
 
@@ -109,13 +97,11 @@ const DEFAULT_COLOR: PickedColor = { kind: 'background', color: 'yellow' }
 export interface EditorContent {
   editor: AppEditor
   replace(blocks: AppPartialBlock[]): void
-  /** Puts the caret on an empty last line, adding one unless the page already ends in one. */
   focusEnd(): void
 }
 
 const OpenLinkContext = createContext<(href: string, click?: LinkClick) => void>(() => {})
 
-// File buttons only show for file blocks; text alignment, nesting and the block type select are not Notion's.
 const TOOLBAR_KEYS = [
   'tableCellMergeButton',
   'fileCaptionButton',
@@ -178,7 +164,6 @@ function AppLinkToolbar(props: LinkToolbarProps): React.JSX.Element {
   )
 }
 
-/** Cmd+Shift+H toggles the last color picked in the toolbar on the selection, like Notion. */
 function HighlightShortcut({ color }: { color: PickedColor }): null {
   const editor = useBlockNoteEditor<
     AppSchema['blockSchema'],
@@ -217,7 +202,6 @@ export function Editor(props: EditorProps): React.JSX.Element {
         ...en.toggle_blocks,
         add_block_button: 'Empty toggle. Click or drop blocks inside.'
       },
-      // Notion's hint; the AI hint replaces it while AI can be used (editor.css).
       placeholders: { ...en.placeholders, default: 'Press ‘/’ for commands…' },
       formatting_toolbar: {
         ...en.formatting_toolbar,
@@ -247,7 +231,6 @@ export function Editor(props: EditorProps): React.JSX.Element {
       if (!notion || !props.pasteNotion) return defaultPasteHandler()
       const text = event.clipboardData.getData('text/plain')
       if (pasteAsText(editor, text)) return true
-      // An editor whose page was left is unmounted, and edits to it are never saved.
       const closed = (): boolean => {
         if (!editor.headless) return false
         useApp
@@ -255,17 +238,11 @@ export function Editor(props: EditorProps): React.JSX.Element {
           .showMessage('The page was left before the paste from Notion finished. Paste it again.')
         return true
       }
-      const insertText = (): void => {
-        try {
-          insertPlainText(editor, text)
-        } catch {
-          // The editor changed under the paste; there is nowhere left to put it.
-        }
-      }
+      const insertText = (): void => insertPlainText(editor, text)
       const fail = (err: unknown): void => {
         if (closed()) return
-        insertText()
         useApp.getState().showMessage(`Couldn't paste from Notion: ${errorReason(err)}`)
+        insertText()
       }
       props.pasteNotion(notion).then(({ blocks, images }) => {
         if (closed()) return
@@ -277,12 +254,8 @@ export function Editor(props: EditorProps): React.JSX.Element {
         }
         for (const image of images) {
           void image.download().then((update) => {
-            if (editor.headless) return
-            try {
-              editor.updateBlock(image.id, update as unknown as AppPartialBlock)
-            } catch {
-              // The image was deleted while it downloaded.
-            }
+            if (editor.headless || !editor.getBlock(image.id)) return
+            editor.updateBlock(image.id, update as unknown as AppPartialBlock)
           })
         }
       }, fail)
@@ -294,7 +267,6 @@ export function Editor(props: EditorProps): React.JSX.Element {
         const href = linkHrefFromEvent(event)
         if (!href) return false
         event.preventDefault()
-        // Cmd-clicks are opened by the click listener below, which also sees Cmd+Shift-clicks.
         if (event.metaKey) return false
         props.openLink(href, event)
         return true

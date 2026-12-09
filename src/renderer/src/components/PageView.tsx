@@ -14,7 +14,6 @@ import { TopBar } from './TopBar'
 
 const api = window.api
 
-/** The patch that puts back what `patch` changed in `meta`. */
 function undoPatch(patch: PageMetaPatch, meta: PageDoc['meta']): PageMetaPatch {
   const undo: PageMetaPatch = {}
   if (patch.icon !== undefined) undo.icon = meta.icon ?? null
@@ -42,17 +41,14 @@ export function PageView({
 }: {
   tabId: string
   pageId: string
-  /** Where to scroll once the page shows, as when going back to it. */
   initialScroll: number
   active: boolean
   theme: 'light' | 'dark'
 }): React.JSX.Element {
   const node = useApp((s) => findNode(s.tree, pageId))
   const [doc, setDoc] = useState<PageDoc | null>(null)
-  // Bumped to rebuild the editor from a fresh read of the file.
   const [generation, setGeneration] = useState(0)
   const [conflict, setConflict] = useState(false)
-  // The page's save count when `doc` was read: a save announced since then is not in it.
   const [readAt, setReadAt] = useState(0)
   const bodyRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -81,7 +77,6 @@ export function PageView({
 
   useEffect(() => registerScroller(tabId, () => scrollRef.current?.scrollTop ?? 0), [tabId])
 
-  // A tab being left saves at once, so a hidden tab never sits on unsaved typing.
   useEffect(() => {
     if (!active) void editorRef.current?.saveNow()
   }, [active])
@@ -98,7 +93,6 @@ export function PageView({
       return useApp.getState().reportError('reload', e)
     }
     if (docRef.current?.id !== id) return
-    // Typing that started while the page was being read is not thrown away.
     if (editorRef.current?.hasUnsaved()) {
       editorRef.current.markConflicted()
       return setConflict(true)
@@ -126,7 +120,6 @@ export function PageView({
       if (editorRef.current?.hasUnsaved()) setConflict(true)
       else void reload()
     })
-    // Icon, cover and width changes made in another tab showing this page.
     const offTabs = onPageEvent((event) => {
       if (event.type === 'meta' && event.id === docRef.current?.id)
         setDoc((d) => (d?.id === event.id ? applyPatch(d, event.patch) : d))
@@ -147,7 +140,6 @@ export function PageView({
     const id = doc.id
     const undo = undoPatch(patch, doc.meta)
     setDoc(applyPatch(doc, patch))
-    // Other tabs follow only once it is saved; a failure undoes just what this patch changed.
     api.invoke('page:meta', { id, patch }).then(
       () => emitPageEvent({ type: 'meta', id, patch }),
       (e) => {
@@ -227,7 +219,6 @@ export function PageView({
                 />
               </EditorErrorBoundary>
             </div>
-            {/* Like Notion, the space below the last block is a place to start typing. */}
             <div
               className="page-end"
               onMouseDown={(e) => {

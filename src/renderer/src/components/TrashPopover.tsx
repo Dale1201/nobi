@@ -9,7 +9,6 @@ import { Popover } from './Popover'
 
 const api = window.api
 
-/** Notion's Trash: deleted pages, filterable, each restorable or deletable for good. */
 export function TrashPopover({
   anchor,
   ignore,

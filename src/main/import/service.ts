@@ -2,7 +2,6 @@ import type { ImportResult, ImportStatus } from '../../shared/types'
 import type { Workspace } from '../workspace/workspace'
 import type { WorkerCommand, WorkerInput, WorkerMessage } from './types'
 
-/** The part of a `worker_threads` Worker the service uses, so tests can run imports in-process. */
 export interface ImportWorker {
   on(event: 'message', listener: (message: WorkerMessage) => void): unknown
   on(event: 'error', listener: (err: Error) => void): unknown
@@ -11,23 +10,18 @@ export interface ImportWorker {
   terminate(): Promise<number>
 }
 
-/** One import, from the moment it takes the slot until it has ended. */
 interface Run {
   workspace: Workspace
-  /** A cancel can arrive before the folder exists, so the folder is a promise. */
   staging: Promise<string>
   worker: ImportWorker | null
   exited: Promise<void>
   landing: boolean
-  /** Resolves once the import has landed or ended, before its cleanup finishes. */
   settled: Promise<void>
   settle: () => void
 }
 
-/** Runs one Notion import at a time and reports its status. */
 export class ImportService {
   private current: Run | null = null
-  /** Stopping a worker and deleting its folder; a new import and stop() wait for it. */
   private cleanup: Promise<void> | null = null
 
   constructor(
@@ -40,16 +34,13 @@ export class ImportService {
     return this.current !== null
   }
 
-  /** Running and not yet being added to the workspace, so it can still be cancelled. */
   get cancellable(): boolean {
     return this.current !== null && !this.current.landing
   }
 
-  /** Starts importing `zips` into `workspace`; resolves once it has started. */
   async start(workspace: Workspace, zips: string[]): Promise<void> {
     while (this.cleanup) await this.cleanup
     if (this.current) throw new Error('An import is already running.')
-    // Taking the slot before the first await makes an overlapping start fail.
     let settle!: () => void
     const settled = new Promise<void>((resolve) => (settle = resolve))
     const run: Run = {
@@ -107,7 +98,6 @@ export class ImportService {
     })
   }
 
-  /** Stops a running import and deletes what it staged; too late once it is being added. */
   async cancel(): Promise<boolean> {
     const run = this.current
     if (!run || run.landing) return false
@@ -116,7 +106,6 @@ export class ImportService {
     return true
   }
 
-  /** Waits for a running import to finish landing, or cancels it before it lands. */
   async stop(): Promise<void> {
     const run = this.current
     if (run?.landing) await run.settled
@@ -124,10 +113,6 @@ export class ImportService {
     if (this.cleanup) await this.cleanup
   }
 
-  /**
-   * Frees the slot and reports the final status, then tears the run down in the background.
-   * The status comes first so a new import can never be followed by a stale one.
-   */
   private end(
     run: Run,
     status?: ImportStatus,
@@ -151,10 +136,7 @@ export class ImportService {
     if (staging) await run.workspace.discardImport(staging)
   }
 
-  /**
-   * Asks the worker to stop and waits for it to exit. Terminating it mid-unzip aborts the whole
-   * app in Node's zlib, so terminate is only a last resort for a worker that is stuck.
-   */
+  /** Terminating a worker mid-unzip aborts the whole app in Node's zlib, so it is a last resort. */
   private async stopWorker(worker: ImportWorker, exited: Promise<void>): Promise<void> {
     worker.postMessage({ type: 'stop' })
     let timer: NodeJS.Timeout | undefined
