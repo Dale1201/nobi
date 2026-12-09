@@ -4,6 +4,7 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import type { IpcProbe } from '../src/main/ipc'
 import { SAVE_DELAY_MS } from '../src/shared/editor'
 import { expect, type AppFixture, type Seed } from './fixtures'
+import { checkMenuRole } from './guards'
 
 export const editor = '.bn-editor'
 
@@ -67,9 +68,10 @@ export async function menu(app: ElectronApplication, label: string): Promise<voi
     }
     const item = walk(Menu.getApplicationMenu()?.items ?? [])
     item?.click()
-    return Boolean(item)
+    return item ? { role: item.role } : undefined
   }, label)
-  expect(found, `menu item ${label}`).toBe(true)
+  expect(found, `menu item ${label}`).toBeTruthy()
+  checkMenuRole(label, found?.role)
 }
 
 /** Every application menu item's accelerator, by label. */

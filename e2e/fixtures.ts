@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { FakeAnthropic, GOOD_KEY } from './fakeAnthropic'
+import { closeGuarded, guard } from './guards'
 import { launchElectron, running } from './launch'
 
 export interface AppFixture {
@@ -29,6 +30,7 @@ export async function launch(
   })
   const page = await app.firstWindow()
   await page.waitForLoadState('domcontentloaded')
+  await guard(app, page)
   return { app, page }
 }
 
@@ -87,7 +89,7 @@ export const test = base.extend<Fixtures>({
     async ({ tmp }, use) => {
       void tmp
       await use()
-      await Promise.all([...running].map((app) => app.close()))
+      await Promise.all([...running].map(closeGuarded))
     },
     { auto: true }
   ],
@@ -125,7 +127,7 @@ export const test = base.extend<Fixtures>({
         workspace,
         userData,
         relaunch: async () => {
-          await app.close()
+          await closeGuarded(app)
           ;({ app, page } = await launch(userData, anthropic.url))
           return page
         }
@@ -134,7 +136,7 @@ export const test = base.extend<Fixtures>({
       return fixture
     })
     // Before the fake API it talks to goes away.
-    await Promise.all(apps.map(({ app }) => app.close()))
+    await Promise.all(apps.map(({ app }) => closeGuarded(app)))
   },
   nb: async ({ nbWith }, use) => {
     await use(await nbWith({}))
