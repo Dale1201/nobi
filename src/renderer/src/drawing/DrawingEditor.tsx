@@ -154,19 +154,16 @@ export default function DrawingEditor({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const draw = excalidraw.current
-      // Excalidraw's Escape doesn't reach a floating sidebar, so it is closed here first.
-      if (e.key === 'Escape' && draw && document.querySelector(FLOATING_SIDEBAR)) {
-        e.preventDefault()
-        e.stopPropagation()
+      const escape =
+        e.key === 'Escape' && !e.isComposing && draw && idle(draw.getAppState(), e.target)
+      if (!escape && !(e.key === 'Enter' && (e.metaKey || e.ctrlKey))) return
+      e.preventDefault()
+      e.stopPropagation()
+      // Excalidraw's Escape doesn't reach a floating sidebar, so it closes before the drawing.
+      if (escape && document.querySelector(FLOATING_SIDEBAR)) {
         draw.updateScene({ appState: { openSidebar: null } })
         return
       }
-      const close =
-        (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) ||
-        (e.key === 'Escape' && !e.isComposing && draw && idle(draw.getAppState(), e.target))
-      if (!close) return
-      e.preventDefault()
-      e.stopPropagation()
       void done()
     }
     window.addEventListener('keydown', onKey, true)
