@@ -569,7 +569,7 @@ button {
 
 .menu {
   position: fixed;
-  z-index: 160;
+  z-index: var(--z-above-modal);
   min-width: 220px;
   background: var(--menu-bg);
   box-shadow: var(--menu-shadow);
@@ -865,7 +865,7 @@ button.breadcrumb:hover {
   position: absolute;
   top: calc(var(--topbar-height) + 8px);
   right: 16px;
-  z-index: 50;
+  z-index: var(--z-find-bar);
   width: 380px;
   padding: 6px;
   display: flex;
@@ -1024,7 +1024,7 @@ button.breadcrumb:hover {
   box-shadow: var(--menu-shadow);
   color: var(--color-red);
   font-size: 14px;
-  z-index: 200;
+  z-index: var(--z-toast);
 }
 
 .sidebar-nav {
@@ -1044,7 +1044,7 @@ button.breadcrumb:hover {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 150;
+  z-index: var(--z-modal);
   background: var(--backdrop);
   display: flex;
   align-items: flex-start;
@@ -1459,7 +1459,7 @@ button.breadcrumb:hover {
   background: var(--menu-bg);
   box-shadow: var(--menu-shadow);
   font-size: 14px;
-  z-index: 150;
+  z-index: var(--z-modal);
 }
 .import-panel-head {
   display: flex;

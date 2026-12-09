@@ -63,6 +63,10 @@
   --topbar-height: 45px;
   --page-width: 708px;
   --page-padding: 96px;
+  --z-find-bar: 50;
+  --z-modal: 150;
+  --z-above-modal: 160;
+  --z-toast: 200;
 }
 
 :root[data-theme='dark'] {

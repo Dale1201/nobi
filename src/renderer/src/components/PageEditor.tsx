@@ -11,6 +11,7 @@ import type { Block } from '@shared/core/blocks'
 import { pageLinkHref } from '@shared/core/links'
 import { openHref } from '../lib/navigation'
 import { SAVE_DELAY_MS } from '@shared/editor'
+import { Serial } from '@shared/serial'
 import type { PageDoc } from '@shared/types'
 import { codeBlockOptions } from '@blocknote/code-block'
 import { Editor, type EditorContent } from '../editor/Editor'
@@ -62,7 +63,7 @@ export function PageEditor({
   const conflicted = useRef(rescued?.conflicted ?? false)
   const failed = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const inFlight = useRef<Promise<void> | null>(null)
+  const [saves] = useState(() => new Serial())
   const mounted = useRef(false)
   const lastColor = useApp((s) => s.settings?.lastColor)
   const pageLink = usePageLink()
@@ -75,14 +76,13 @@ export function PageEditor({
   )
 
   const save = useCallback(
-    async (mode: SaveMode): Promise<void> => {
+    (mode: SaveMode): Promise<void> => {
       if (timer.current) clearTimeout(timer.current)
       timer.current = null
-      while (inFlight.current) await inFlight.current.catch(() => {})
-      const blocks = pending.current
-      if (!blocks || (conflicted.current && mode === 'auto')) return
-      pending.current = null
-      const write = async (): Promise<void> => {
+      return saves.run(async () => {
+        const blocks = pending.current
+        if (!blocks || (conflicted.current && mode === 'auto')) return
+        pending.current = null
         failed.current = false
         try {
           if (conflicted.current && mode === 'leave') return await keepDraft(blocks)
@@ -107,19 +107,15 @@ export function PageEditor({
           pending.current ??= blocks
           void useApp.getState().reportError('save', err)
         }
-      }
-      inFlight.current = write().finally(() => {
-        inFlight.current = null
       })
-      await inFlight.current
     },
-    [doc.id, onConflict, keepDraft, source]
+    [doc.id, onConflict, keepDraft, source, saves]
   )
 
   useImperativeHandle(
     ref,
     () => ({
-      hasUnsaved: () => pending.current !== null || inFlight.current !== null || conflicted.current,
+      hasUnsaved: () => pending.current !== null || saves.busy || conflicted.current,
       revision: () => revision.current,
       saveNow: () => save('auto'),
       markConflicted: () => {
@@ -132,31 +128,32 @@ export function PageEditor({
         await save('force')
         return !conflicted.current && !failed.current
       },
-      discard: async () => {
+      discard: () => {
         if (timer.current) clearTimeout(timer.current)
-        while (inFlight.current) await inFlight.current.catch(() => {})
-        const blocks = pending.current
-        pending.current = null
-        if (blocks) {
-          try {
-            await keepDraft(blocks)
-          } catch (err) {
-            pending.current ??= blocks
-            conflicted.current = true
-            void useApp.getState().reportError('save', err)
-            return false
+        return saves.run(async () => {
+          const blocks = pending.current
+          pending.current = null
+          if (blocks) {
+            try {
+              await keepDraft(blocks)
+            } catch (err) {
+              pending.current ??= blocks
+              conflicted.current = true
+              void useApp.getState().reportError('save', err)
+              return false
+            }
           }
-        }
-        conflicted.current = false
-        return true
+          conflicted.current = false
+          return true
+        })
       }
     }),
-    [save, keepDraft]
+    [save, keepDraft, saves]
   )
 
   const unsaved = useCallback(
-    () => pending.current !== null || inFlight.current !== null || conflicted.current,
-    []
+    () => pending.current !== null || saves.busy || conflicted.current,
+    [saves]
   )
 
   const showSaved = useCallback(async (): Promise<void> => {

@@ -80,7 +80,9 @@ export class HistoryStore {
         const at = timeOf(id)
         if (at.getTime() >= cutoff) continue
         old.push(id)
-        keepPerDay.set(localDay(at), id)
+        const day = localDay(at)
+        const kept = keepPerDay.get(day)
+        if (!kept || timeOf(kept) < at) keepPerDay.set(day, id)
       }
       const keep = new Set(keepPerDay.values())
       for (const id of old) {

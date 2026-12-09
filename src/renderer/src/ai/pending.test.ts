@@ -326,6 +326,20 @@ describe('edits made by others while pending', () => {
 })
 
 describe('undo', () => {
+  it('changes the page only while the change is still pending, so nothing autosaves', () => {
+    const editor = editorWith(page())
+    select(editor, 'Outro')
+    beginPending(editor, 'edit')
+    renderPending(editor, 'Bye')
+    const saved: string[][] = []
+    editor.onChange((ed) => {
+      if (!hasPending(ed)) saved.push(texts(ed))
+    })
+    undoPending(editor)
+    expect(hasPending(editor)).toBe(false)
+    expect(saved).toEqual([])
+  })
+
   it('puts the page back with nothing left in history', () => {
     const editor = editorWith(page())
     editor.updateBlock('a', { content: 'Intro.!' })

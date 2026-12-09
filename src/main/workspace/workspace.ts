@@ -38,6 +38,7 @@ import { LinkRewriter } from './links'
 import { PageHistory } from './page-history'
 import { PageImports } from './page-import'
 import type { ImportManifest } from '../import/types'
+import { Serial } from '../../shared/serial'
 import { PageTrash } from './page-trash'
 import { APP_DIR, STATE_FILE, loadState, migrateAppDir, type WorkspaceState } from './state'
 
@@ -50,7 +51,7 @@ export interface WorkspaceOptions {
 
 export class Workspace {
   private indexing: Promise<void> = Promise.resolve()
-  private queue: Promise<unknown> = Promise.resolve()
+  private readonly queue = new Serial()
   private readonly core: WorkspaceCore
   private readonly history: PageHistory
   private readonly external: ExternalChanges
@@ -103,9 +104,7 @@ export class Workspace {
   }
 
   private run<T>(task: () => Promise<T>): Promise<T> {
-    const next = this.queue.then(task, task)
-    this.queue = next.catch(() => {})
-    return next
+    return this.queue.run(task)
   }
 
   indexContent(): Promise<void> {
