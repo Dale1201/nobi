@@ -10,6 +10,8 @@ export interface DrawingSession {
   apply(url: string): boolean
   /** Closes the editor; a drawing that was never saved loses its block. */
   close(): void
+  /** Closes the editor and removes the drawing's block; its file stays, so undo brings it back. */
+  remove(): void
 }
 
 // Each tab's editable page editor, by tab: a page changed on disk is rebuilt while a drawing is
@@ -82,15 +84,23 @@ export function openDrawing(editor: AppEditor, blockId: string): void {
       return true
     },
     close: () => {
-      // The page is inert under the overlay, so it has to be gone before the page takes focus.
-      flushSync(() => useApp.getState().setOverlay(null))
-      const target = locate()
+      const target = closeOverlay()
       if (!target) return
-      target.editor.focus()
       // Selected, like Notion, so Enter opens it again and arrows move on from it.
       if (url) selectBlocks(target.editor, [target.id])
       else target.editor.removeBlocks([target.id])
+    },
+    remove: () => {
+      const target = closeOverlay()
+      target?.editor.removeBlocks([target.id])
     }
+  }
+  const closeOverlay = (): { editor: AppEditor; id: string } | null => {
+    // The page is inert under the overlay, so it has to be gone before the page takes focus.
+    flushSync(() => useApp.getState().setOverlay(null))
+    const target = locate()
+    target?.editor.focus()
+    return target
   }
   useApp.getState().setOverlay({ kind: 'drawing', session })
 }
