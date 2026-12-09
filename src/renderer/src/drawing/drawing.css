@@ -28,6 +28,22 @@
   color: var(--text);
 }
 
+.drawing-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawing-delete {
+  width: 28px;
+  height: 28px;
+}
+
+.drawing-delete:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .drawing-done {
   padding: 4px 12px;
 }

@@ -8,7 +8,7 @@ import {
   hashElementsVersion,
   loadFromBlob
 } from '@excalidraw/excalidraw'
-import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { drawingFileName } from '@shared/core/drawing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorReason, registerFlusher, useApp } from '../store'
@@ -34,6 +34,27 @@ async function loadScene(url: string): Promise<Loaded> {
   } catch {
     return { error: "This drawing can't be edited" }
   }
+}
+
+/** True when Escape has nothing in Excalidraw to cancel, so it can close the drawing. */
+function idle(state: AppState, target: EventTarget | null): boolean {
+  if (target instanceof HTMLElement && target.closest('input, textarea, [contenteditable]'))
+    return false
+  // Only what Excalidraw's own Escape ends; it keeps a selection, so that must not hold Escape back.
+  return (
+    !state.editingTextElement &&
+    !state.editingLinearElement &&
+    !state.newElement &&
+    !state.multiElement &&
+    !state.selectionElement &&
+    !state.croppingElementId &&
+    !state.openMenu &&
+    !state.openPopup &&
+    !state.openDialog &&
+    !state.contextMenu &&
+    !state.showHyperlinkPopup &&
+    (state.activeTool.type === 'selection' || state.activeTool.type === 'hand')
+  )
 }
 
 export default function DrawingEditor({
@@ -126,19 +147,30 @@ export default function DrawingEditor({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        void done()
-      }
+      const draw = excalidraw.current
+      const close =
+        (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) ||
+        (e.key === 'Escape' && !e.isComposing && draw && idle(draw.getAppState(), e.target))
+      if (!close) return
+      e.preventDefault()
+      e.stopPropagation()
+      void done()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [done])
 
   if (!loaded) return <DrawingFrame busy onDone={() => {}} />
-  if ('error' in loaded) return <DrawingFrame error={loaded.error} onDone={() => session.close()} />
+  if ('error' in loaded)
+    return (
+      <DrawingFrame
+        error={loaded.error}
+        onDone={() => session.close()}
+        onDelete={() => session.remove()}
+      />
+    )
   return (
-    <DrawingFrame busy={busy} onDone={() => void done()}>
+    <DrawingFrame busy={busy} onDone={() => void done()} onDelete={() => session.remove()}>
       <Excalidraw
         excalidrawAPI={(a) => (excalidraw.current = a)}
         initialData={{

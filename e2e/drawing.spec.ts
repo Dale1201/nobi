@@ -133,7 +133,9 @@ test('closing a new drawing without drawing removes its block', async ({ nb }) =
   expect(await attachments(nb.workspace)).toEqual([])
 })
 
-test('Enter opens a selected drawing and Cmd+Enter saves it', async ({ nb }) => {
+test('Enter opens a selected drawing, Cmd+Enter saves it, and Escape saves it once Excalidraw has nothing to end', async ({
+  nb
+}) => {
   const { page } = nb
   await newPage(page, 'Keys')
   await insertDrawing(page)
@@ -144,6 +146,60 @@ test('Enter opens a selected drawing and Cmd+Enter saves it', async ({ nb }) => 
   await expect(page.locator('.nb-block-selected .nb-drawing')).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(overlay(page)).toBeHidden()
+  await expect(page.locator('.nb-block-selected .nb-drawing')).toBeVisible()
+
+  await page.keyboard.press('Enter')
+  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await drawRectangle(page, 300, 600)
+  const rectangleTool = overlay(page).getByRole('radio', { name: /Rectangle/ })
+  await page.keyboard.press('r')
+  await expect(rectangleTool).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(rectangleTool, 'the first Escape only drops the tool').not.toBeChecked()
+  await afterPendingSaves(page)
+  await expect(overlay(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(overlay(page)).toBeHidden()
+  await waitForFile(join(nb.workspace, 'Keys.md'), 'Drawing%20\\(2\\).excalidraw.svg')
+})
+
+test('deleting a drawing from its editor removes the block but keeps its file for undo', async ({
+  nbWith
+}) => {
+  const { page, workspace } = await openFile(
+    nbWith,
+    'Gone',
+    'Above\n\n![](attachments/Square.excalidraw.svg)\n\nBelow\n',
+    { files: drawingFile('Square.excalidraw.svg') }
+  )
+  await page.locator('.nb-drawing').click()
+  await expect(overlay(page)).toContainText("This drawing can't be edited")
+  await overlay(page).getByRole('button', { name: 'Delete drawing' }).click()
+  await expect(overlay(page)).toBeHidden()
+  await expect(page.locator('.nb-drawing')).toHaveCount(0)
+  await waitForFile(join(workspace, 'Gone.md'), 'Above\n\nBelow\n')
+  expect(await attachments(workspace)).toEqual(['Square.excalidraw.svg'])
+  await page.keyboard.press('Meta+z')
+  await expect(page.locator('.nb-drawing img')).toBeVisible()
+})
+
+test('deleting a new drawing from its editor saves nothing', async ({ nb }) => {
+  const { page } = nb
+  await newPage(page, 'Scrap')
+  await page.keyboard.type('Kept')
+  await page.keyboard.press('Enter')
+  await insertDrawing(page)
+  await drawRectangle(page, 500, 400)
+  await overlay(page).getByRole('button', { name: 'Delete drawing' }).click()
+  await expect(overlay(page)).toBeHidden()
+  await expect(page.locator('.bn-block-content[data-content-type="drawing"]')).toHaveCount(0)
+  await page.keyboard.type('Next')
+  await waitForFile(join(nb.workspace, 'Scrap.md'), /Kept\n\nNext\n$/)
+  await afterPendingSaves(page)
+  expect(await attachments(nb.workspace)).toEqual([])
 })
 
 test('quitting with the editor open keeps the drawing', async ({ nb }) => {
