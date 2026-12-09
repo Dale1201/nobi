@@ -2,11 +2,12 @@ import { test, type ElectronApplication, type Locator, type Page } from '@playwr
 
 const appOf = new WeakMap<Page, ElectronApplication>()
 const CLIPBOARD_KEYS = new Set(['meta+c', 'meta+v', 'meta+x'])
-const CLIPBOARD_ROLES = new Set(['copy', 'cut', 'paste', 'pasteAndMatchStyle'])
+/** Lowercase, as Electron reports `MenuItem.role`. */
+export const CLIPBOARD_ROLES = ['copy', 'cut', 'paste', 'pasteandmatchstyle']
 const TAG_HINT =
   "the macOS clipboard is shared by every running test: tag this test { tag: '@clipboard' }"
 
-const tagged = (): boolean => {
+export const tagged = (): boolean => {
   try {
     return test.info().tags.includes('@clipboard')
   } catch {
@@ -17,7 +18,17 @@ const tagged = (): boolean => {
 /** One spelling for Electron accelerators and Playwright keys, such as `meta+shift+t`. */
 export function combo(keys: string): string {
   const parts = keys.split(/\+(?!$)/)
-  const key = parts.pop()!.toLowerCase()
+  const raw = parts.pop()!.toLowerCase()
+  const aliases: Record<string, string> = {
+    left: 'arrowleft',
+    right: 'arrowright',
+    up: 'arrowup',
+    down: 'arrowdown',
+    esc: 'escape',
+    return: 'enter',
+    plus: '+'
+  }
+  const key = aliases[raw] ?? raw
   const names: Record<string, string> = {
     cmdorctrl: 'meta',
     commandorcontrol: 'meta',
@@ -66,7 +77,7 @@ async function checkKey(page: Page, key: string): Promise<void> {
 
 /** Fails a menu() call that would use the shared clipboard from an untagged test. */
 export function checkMenuRole(label: string, role: string | undefined): void {
-  if (role && CLIPBOARD_ROLES.has(role) && !tagged())
+  if (role && CLIPBOARD_ROLES.includes(role.toLowerCase()) && !tagged())
     throw new Error(`menu "${label}": ${TAG_HINT}.`)
 }
 

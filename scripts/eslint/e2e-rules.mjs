@@ -57,7 +57,7 @@ const seedBeforeLaunch = {
     return {
       CallExpression(node) {
         const name = calleeName(node.callee)
-        if (FS_WRITES.has(name) && touchesWorkspace(node.arguments[0])) {
+        if (FS_WRITES.has(name) && node.arguments.some((arg) => touchesWorkspace(arg))) {
           writes.push(node)
           return
         }

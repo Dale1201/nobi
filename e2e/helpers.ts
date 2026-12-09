@@ -4,7 +4,7 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import type { IpcProbe } from '../src/main/ipc'
 import { SAVE_DELAY_MS } from '../src/shared/editor'
 import { expect, type AppFixture, type Seed } from './fixtures'
-import { checkMenuRole } from './guards'
+import { CLIPBOARD_ROLES, checkMenuRole, tagged } from './guards'
 
 export const editor = '.bn-editor'
 
@@ -57,19 +57,22 @@ export async function openFile(
 
 /** Clicks an application menu item by label, hidden ones included, as its accelerator would. */
 export async function menu(app: ElectronApplication, label: string): Promise<void> {
-  const found = await app.evaluate(({ Menu }, label) => {
-    const walk = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
-      for (const item of items) {
-        if (item.label === label) return item
-        const inner = item.submenu && walk(item.submenu.items)
-        if (inner) return inner
+  const found = await app.evaluate(
+    ({ Menu }, { label, blocked }) => {
+      const walk = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
+        for (const item of items) {
+          if (item.label === label) return item
+          const inner = item.submenu && walk(item.submenu.items)
+          if (inner) return inner
+        }
+        return undefined
       }
-      return undefined
-    }
-    const item = walk(Menu.getApplicationMenu()?.items ?? [])
-    item?.click()
-    return item ? { role: item.role } : undefined
-  }, label)
+      const item = walk(Menu.getApplicationMenu()?.items ?? [])
+      if (item && !blocked.includes(item.role?.toLowerCase() ?? '')) item.click()
+      return item ? { role: item.role } : undefined
+    },
+    { label, blocked: tagged() ? [] : CLIPBOARD_ROLES }
+  )
   expect(found, `menu item ${label}`).toBeTruthy()
   checkMenuRole(label, found?.role)
 }
