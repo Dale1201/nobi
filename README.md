@@ -36,6 +36,7 @@ pnpm test:e2e     # end-to-end tests against the built app
 pnpm test:packaged # package the app and check it launches
 pnpm lint
 pnpm typecheck
+pnpm verify       # every check, with e2e sharded as on CI, then again under load
 pnpm build:mac    # Apple Silicon .dmg in dist/
 ```
 

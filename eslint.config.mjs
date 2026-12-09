@@ -5,6 +5,37 @@ import eslintPluginReact from 'eslint-plugin-react'
 import eslintPluginReactHooks from 'eslint-plugin-react-hooks'
 import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
+const USES_CLIPBOARD = /\bclipboard\b|(?:Meta|ControlOrMeta)\+[cvx]\b/
+
+/** The macOS clipboard is shared, so a test that touches it must be tagged to run alone. */
+const clipboardTag = {
+  meta: {
+    type: 'problem',
+    messages: {
+      untagged:
+        "This test uses the clipboard: pass { tag: '@clipboard' } so it runs in the serial clipboard project."
+    }
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee.type === 'MemberExpression' ? node.callee.object : node.callee
+        if (callee.type !== 'Identifier' || callee.name !== 'test') return
+        if (node.callee.type === 'MemberExpression' && node.callee.property.name === 'describe')
+          return
+        const body = node.arguments.at(-1)
+        if (!body || !body.type.endsWith('FunctionExpression')) return
+        if (!USES_CLIPBOARD.test(context.sourceCode.getText(body))) return
+        const tagged = node.arguments.some(
+          (arg) =>
+            arg.type === 'ObjectExpression' && /@clipboard/.test(context.sourceCode.getText(arg))
+        )
+        if (!tagged) context.report({ node, messageId: 'untagged' })
+      }
+    }
+  }
+}
+
 export default defineConfig(
   { ignores: ['**/node_modules', '**/dist', '**/out'] },
   tseslint.configs.recommended,
@@ -59,6 +90,11 @@ export default defineConfig(
         }
       ]
     }
+  },
+  {
+    files: ['e2e/**/*.spec.ts'],
+    plugins: { nobi: { rules: { 'clipboard-tag': clipboardTag } } },
+    rules: { 'nobi/clipboard-tag': 'error' }
   },
   eslintConfigPrettier
 )

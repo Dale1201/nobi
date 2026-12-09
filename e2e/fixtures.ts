@@ -10,6 +10,7 @@ export interface AppFixture {
   page: Page
   workspace: string
   userData: string
+  /** Only for testing what survives a restart; seed files with `nbWith` instead of writing them and relaunching. */
   relaunch: () => Promise<Page>
 }
 
