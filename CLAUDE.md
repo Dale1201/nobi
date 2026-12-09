@@ -20,14 +20,23 @@ Notion is the yardstick for look and behaviour, and the Markdown files are the s
 
 - They run the app in `out/`, so run `pnpm exec electron-vite build` after any change under `src/` (`pnpm test:e2e` builds for you).
 - Test windows stay hidden; set `NOBI_E2E_SHOW=1` to see them.
-- The `nb` fixture gives each test a fresh, empty workspace.
-- A test that needs pages on disk starts with `nbWith({ files, aiKey })` instead, which writes them before the first launch.
-  Don't write files and then `nb.relaunch()`: that launches twice, and a file changed under a second before a scan joins the sidebar a second later.
-  Keep `nb.relaunch()` for tests of what survives a restart.
+- The `nb` fixture gives each test a fresh, empty workspace; `nbWith({ files, fresh, aiKey })` starts on one that already holds pages.
 - Before adding a test, look for an existing one with the same setup to extend, and leave logic a unit test can check to vitest.
 - The `anthropic` fixture fakes the API. To check a state shown while an answer streams, pause it with `hold: true` and `anthropic.release()`, since a busy renderer can skip any in-between frame.
-- Key presses never reach native menus; use `menu()` or `clickMenuItem()` from `e2e/helpers.ts`.
-- Tests tagged `@clipboard` run one at a time because the macOS clipboard is shared.
+
+## Rules and what enforces them
+
+When you are corrected for a repeat mistake, add its rule here with a check that fails on it, at the highest level that works: architecture, then types, then a lint or fixture check, then a test.
+A rule with nothing in the second column is a judgment call.
+Silence a check only on the offending line, with the reason after `--`.
+
+| Rule | Enforced by |
+| --- | --- |
+| Seed pages with `nbWith({ files })`; don't write workspace files and then `relaunch()`, which launches twice and waits out the one-second settle. Keep `relaunch()` for what survives a restart. | `nobi/seed-before-launch` in `scripts/eslint/e2e-rules.mjs` (`pnpm lint`) |
+| Wait for a real signal, never a fixed time. | `no-restricted-syntax` on `waitForTimeout` and `setTimeout` in `e2e/` (`pnpm lint`) |
+| Key presses never reach native menus; trigger the app's own menu items with `menu(app, label)`. | `guard()` in `e2e/guards.ts` fails a press of a custom menu accelerator |
+| Tag any test that touches the macOS clipboard `@clipboard`, so those tests take turns. | `guard()` and `closeGuarded()` in `e2e/guards.ts` fail copy, cut and paste keys, those menu roles, and Electron `clipboard` calls in untagged tests |
+| Launch the app only through `launchElectron` in `e2e/launch.ts`, so it runs hidden. | `no-restricted-imports` of `_electron` (`pnpm lint`) |
 
 ## Before pushing
 
