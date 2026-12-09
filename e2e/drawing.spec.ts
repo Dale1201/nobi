@@ -56,10 +56,15 @@ test('a drawing whose file is missing says so', async ({ nbWith }) => {
 
 const overlay = (page: Page): Locator => page.getByRole('dialog', { name: 'Drawing' })
 
+/** The first open loads Excalidraw's 3 MB chunk, which outlasts the default wait on a cold CI runner. */
+async function editorLoaded(page: Page): Promise<void> {
+  await expect(overlay(page).locator('.excalidraw')).toBeVisible({ timeout: 15_000 })
+}
+
 async function insertDrawing(page: Page): Promise<void> {
   await page.keyboard.type('/drawing')
   await page.keyboard.press('Enter')
-  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await editorLoaded(page)
 }
 
 async function drawRectangle(page: Page, x: number, y: number): Promise<void> {
@@ -98,14 +103,14 @@ test('a drawing from the slash menu is saved as an editable SVG; reopening it un
 
   const saves = await ipcCalls(nb.app, 'attachment:save')
   await page.locator('.nb-drawing').click()
-  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await editorLoaded(page)
   await done(page)
   await afterPendingSaves(page)
   expect(await ipcCalls(nb.app, 'attachment:save')).toBe(saves)
   expect(await attachments(nb.workspace)).toEqual(['Drawing.excalidraw.svg'])
 
   await page.locator('.nb-drawing').click()
-  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await editorLoaded(page)
   await page.keyboard.press('Meta+a')
   await page.keyboard.press('Delete')
   await drawRectangle(page, 300, 600)
@@ -145,14 +150,14 @@ test('Enter opens a selected drawing, Cmd+Enter saves it, and Escape saves it on
   await waitForFile(join(nb.workspace, 'Keys.md'), 'Drawing.excalidraw.svg')
   await expect(page.locator('.nb-block-selected .nb-drawing')).toBeVisible()
   await page.keyboard.press('Enter')
-  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await editorLoaded(page)
 
   await page.keyboard.press('Escape')
   await expect(overlay(page)).toBeHidden()
   await expect(page.locator('.nb-block-selected .nb-drawing')).toBeVisible()
 
   await page.keyboard.press('Enter')
-  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await editorLoaded(page)
   await drawRectangle(page, 300, 600)
   const rectangleTool = overlay(page).getByRole('radio', { name: /Rectangle/ })
   await page.keyboard.press('r')
@@ -259,7 +264,7 @@ test('a copied drawing is edited on its own', async ({ nb }) => {
   await page.keyboard.press('Meta+d')
   await expect(page.locator('.nb-drawing')).toHaveCount(2)
   await page.locator('.nb-drawing').nth(1).click()
-  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await editorLoaded(page)
   await drawRectangle(page, 300, 600)
   await done(page)
   await waitForFile(
@@ -291,7 +296,7 @@ test('a drawing still lands when its page changes on disk while it is open', asy
   const file = join(nb.workspace, 'Outside.md')
   const text = await waitForFile(file, 'Drawing.excalidraw.svg')
   await page.locator('.nb-drawing').click()
-  await expect(overlay(page).locator('.excalidraw')).toBeVisible()
+  await editorLoaded(page)
   await writeFile(file, `${text}\nTheirs\n`)
   await expect(page.locator('.bn-editor')).toContainText('Theirs')
   await drawRectangle(page, 300, 600)
