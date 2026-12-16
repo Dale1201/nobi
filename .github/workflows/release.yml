@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  TAG: latest-main
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  dmg:
+    name: Publish the DMG from main
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: ./.github/actions/install
+      - run: pnpm exec electron-vite build
+      - run: pnpm exec electron-builder --mac --publish never
+      - run: mv dist/*.dmg dist/Nobi-arm64.dmg
+      - name: Move the release to this commit
+        run: |
+          git tag -f "$TAG" "$SHA"
+          git push -f origin "refs/tags/$TAG"
+          notes="Built from $SHA on main. Not notarized: if macOS blocks the first launch, allow it under System Settings > Privacy & Security > Open Anyway."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes "$notes" --latest
+          else
+            gh release create "$TAG" --title "Nobi (latest main)" --notes "$notes" --latest --verify-tag
+          fi
+          gh release upload "$TAG" dist/Nobi-arm64.dmg --clobber
