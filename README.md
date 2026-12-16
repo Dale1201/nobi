@@ -24,6 +24,10 @@ Your notes are plain Markdown files in a folder you choose, so they stay yours.
   Pages keep their nesting, colors, icons, covers, images and links, and a report lists anything that could not be converted exactly.
 - Paste from Notion keeps the formatting of what you copied.
 
+## Download
+
+[Nobi-arm64.dmg](https://github.com/Dale1201/nobi/releases/latest/download/Nobi-arm64.dmg) is rebuilt from `main` after every green CI run (`.github/workflows/release.yml`).
+
 ## Development
 
 Requires Node 24 (see `.nvmrc`) and pnpm.
@@ -42,7 +46,7 @@ pnpm build:mac    # Apple Silicon .dmg in dist/
 
 Every pull request runs the type check, lint, unit, end-to-end and packaged-app tests on a macOS runner (`.github/workflows/ci.yml`).
 
-The app is ad-hoc signed rather than signed with an Apple Developer ID, so a downloaded copy needs right-click → Open the first time you launch it.
+The app is ad-hoc signed rather than signed with an Apple Developer ID, so if macOS blocks the first launch of a downloaded copy, allow it under System Settings → Privacy & Security → Open Anyway.
 
 ## How notes are stored
 
