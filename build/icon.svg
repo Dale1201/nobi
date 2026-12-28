@@ -1,31 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0C2"/><stop offset="1" stop-color="#FFDC85"/></linearGradient>
-    <filter id="ts" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity="0.28"/></filter>
-    <filter id="ps" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-opacity="0.16"/></filter>
-  </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#ts)"/>
-  <g stroke-linejoin="round">
-    <polygon points="318,250 300,450 470,330" fill="#272523" stroke="#272523" stroke-width="40"/>
-    <polygon points="706,250 724,450 554,330" fill="#272523" stroke="#272523" stroke-width="40"/>
-    <polygon points="336,300 336,420 430,340" fill="#F4A6B4" stroke="#F4A6B4" stroke-width="20"/>
-    <polygon points="688,300 688,420 594,340" fill="#F4A6B4" stroke="#F4A6B4" stroke-width="20"/>
-  </g>
-  <ellipse cx="512" cy="500" rx="236" ry="200" fill="#272523"/>
-  <ellipse cx="428" cy="480" rx="56" ry="64" fill="#fff"/>
-  <ellipse cx="596" cy="480" rx="56" ry="64" fill="#fff"/>
-  <circle cx="436" cy="492" r="36" fill="#141312"/>
-  <circle cx="604" cy="492" r="36" fill="#141312"/>
-  <circle cx="449" cy="477" r="12" fill="#fff"/>
-  <circle cx="617" cy="477" r="12" fill="#fff"/>
-  <path d="M498 560 L526 560 L512 576 Z" fill="#F4A6B4" stroke="#F4A6B4" stroke-width="10" stroke-linejoin="round"/>
-  <path d="M512 578 Q500 602 482 594 M512 578 Q524 602 542 594" fill="none" stroke="#8C8580" stroke-width="7" stroke-linecap="round"/>
-  <rect x="296" y="610" width="432" height="240" rx="26" fill="#FFFFFF" filter="url(#ps)"/>
-  <g fill="#D9D4CC">
-    <rect x="346" y="690" width="300" height="24" rx="12"/>
-    <rect x="346" y="740" width="332" height="24" rx="12"/>
-    <rect x="346" y="790" width="220" height="24" rx="12"/>
-  </g>
-  <rect x="384" y="590" width="92" height="58" rx="29" fill="#272523"/>
-  <rect x="548" y="590" width="92" height="58" rx="29" fill="#272523"/>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFDF6"/>
+<stop offset="1" stop-color="#F6EDD8"/>
+</linearGradient>
+<linearGradient id="fur" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="820">
+<stop offset="0" stop-color="#35312F"/>
+<stop offset="1" stop-color="#191716"/>
+</linearGradient>
+<filter id="ts" x="-20%" y="-20%" width="140%" height="140%">
+<feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity="0.28"/>
+</filter>
+<clipPath id="tile">
+<rect x="100" y="100" width="824" height="824" rx="185"/>
+</clipPath>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#ts)"/>
+<g clip-path="url(#tile)">
+<path d="M100 178H924" stroke="#A9C6E8" stroke-width="7"/>
+<path d="M100 326H924" stroke="#A9C6E8" stroke-width="7"/>
+<path d="M100 474H924" stroke="#A9C6E8" stroke-width="7"/>
+<path d="M100 622H924" stroke="#A9C6E8" stroke-width="7"/>
+<path d="M100 770H924" stroke="#A9C6E8" stroke-width="7"/>
+<path d="M172 100V924" stroke="#F2A3A3" stroke-width="7"/>
+<g transform="translate(-14 52)">
+<path d="M420 692C560 712 668 610 664 516C660 448 580 452 582 540C585 640 654 692 716 668C786 640 806 580 796 534C786 488 728 500 732 566C736 640 790 690 872 660" fill="none" stroke="#211E1D" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M376.88 290L255.36 178L275.2 359.44Z" fill="url(#fur)" stroke="url(#fur)" stroke-width="24" stroke-linejoin="round"/>
+<path d="M375.12 290L496.64 178L476.8 359.44Z" fill="url(#fur)" stroke="url(#fur)" stroke-width="24" stroke-linejoin="round"/>
+<ellipse cx="376" cy="344" rx="134" ry="110" fill="url(#fur)"/>
+<path d="M268 390C282 450 212 520 212 630C212 692 250 718 306 718H446C502 718 540 692 540 630C540 520 470 450 484 390Z" fill="url(#fur)"/>
+</g>
+</g>
 </svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFDF6"/>
+<stop offset="1" stop-color="#F6EDD8"/>
+</linearGradient>
+<linearGradient id="fur" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="820">
+<stop offset="0" stop-color="#35312F"/>
+<stop offset="1" stop-color="#191716"/>
+</linearGradient>
+<filter id="ts" x="-20%" y="-20%" width="140%" height="140%">
+<feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity="0.28"/>
+</filter>
+<clipPath id="tile">
+<rect x="100" y="100" width="824" height="824" rx="185"/>
+</clipPath>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#ts)"/>
+<g clip-path="url(#tile)">
+<path d="M100 770H924" stroke="#A9C6E8" stroke-width="26"/>
+<g transform="translate(-14 52)">
+<path d="M420 690C600 716 780 620 768 500C758 410 640 430 648 540C656 650 750 700 868 652" fill="none" stroke="#211E1D" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M376.88 290L255.36 178L275.2 359.44Z" fill="url(#fur)" stroke="url(#fur)" stroke-width="24" stroke-linejoin="round"/>
+<path d="M375.12 290L496.64 178L476.8 359.44Z" fill="url(#fur)" stroke="url(#fur)" stroke-width="24" stroke-linejoin="round"/>
+<ellipse cx="376" cy="344" rx="134" ry="110" fill="url(#fur)"/>
+<path d="M268 390C282 450 212 520 212 630C212 692 250 718 306 718H446C502 718 540 692 540 630C540 520 470 450 484 390Z" fill="url(#fur)"/>
+</g>
+</g>
+</svg>
